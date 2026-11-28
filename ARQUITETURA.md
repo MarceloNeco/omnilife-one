@@ -726,6 +726,7 @@ sem framework: HTML, CSS e JavaScript puros.
   desmarcado, `Garantias.importar(arquivo)` com o resumo do 📥). **`intake_mark_read` só quando TODOS os anexos escolhidos foram
   salvos** (D-I4: fica só o texto e os campos; o servidor apaga os arquivos 24 h depois de lido). Erro de download, senha não
   dada, cancelar ou falha ao marcar: o e-mail continua na Inbox. Teste: `teste/caixa-omni.js`.
+  **Fila (2.29.1):** `ler(m, itens)` lê um e-mail por vez (`_lendo`, `_atual`); o que chega enquanto outro é lido vai para `_fila` e começa sozinho no `finally` do atual (`setTimeout`). O trabalho de cada e-mail está em `_lerUm`. Um por vez de propósito: dois OCR juntos deixam o celular lento; o app continua livre porque a leitura roda no `Fundo`. Teste C12.
 - `SaudeMT` (2.23.0) — **Saúde → MoneyTRIO**, híbrida e opcional (`DB.setting().mt.saude`, ⚙ → Integrações; só responsável, nuvem e
   Senhas da casa prontas — `SaudeMT.pode()`). `resumo()` = `{v:1, enviado_em, pessoas:[{perfil_id, apelido, operadora, validade, medico, especie?}]}`
   de quem tem plano, validade ou médico (pet com `especie: "pet"`); cifrado com a CF (`Cofre.vf`, formato `{c:1, kv, fk, iv, ct}`)

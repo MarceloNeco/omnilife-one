@@ -16,6 +16,7 @@
      C10 PDF com senha (D-I3): pergunta a senha (campo de senha), errada pergunta de novo, certa lê; a senha não fica em
          lugar nenhum (localStorage, IndexedDB, registros, console); desistir não marca como lido
      C11 o servidor não acha o arquivo (404) ou falha ao marcar: avisa, não marca, nada quebra
+     C12 a fila (2.29.1): um e-mail lido por vez; o segundo entra na fila e começa sozinho quando o primeiro termina
    Só valores de mentira. Uso: node teste/rodar.js */
 const { criarConferir, abrirApp, iniciar, terminar } = require('./_base');
 const { falhas, conferir } = criarConferir();
@@ -273,6 +274,36 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   conferir(s11b.naLista && s11b.toasts.some((t) => /tente de novo|depois/i.test(t)), 'C11. falha ao marcar como lido: avisa e o e-mail continua na Inbox (' + s11b.toasts.join(' | ') + ')');
   await p.evaluate(() => { window.__cx.falharMarcar = false; });
 
+  /* ---------- C12: a fila (um e-mail lido por vez; o segundo espera a vez e começa sozinho) ---------- */
+  console.log('\n— C12: a fila');
+  const A12 = 'aaaaaaaa-0000-4000-8000-000000000018', B12 = 'aaaaaaaa-0000-4000-8000-000000000019';
+  await p.evaluate((a) => { a.ids.forEach((id) => window.__cx.msgs.push(Object.assign({}, a.m, { id }))); }, { m: MSGS[0], ids: [A12, B12] });
+  ARQ[A12 + '/1'] = ARQ[U(1) + '/1']; ARQ[B12 + '/1'] = ARQ[U(1) + '/1'];
+  await p.evaluate(async () => { await Caixa.conferir(true); });
+  await zerar();
+  /* segura a leitura do primeiro, como um anexo grande e demorado */
+  await p.evaluate(() => { window.__solta = null; window.__hold = new Promise((r) => { window.__solta = r; }); const o = Garantias._lerUm; window.__lerUm0 = o; Garantias._lerUm = async function (...a) { await window.__hold; return o.apply(this, a); }; });
+  await janela(A12); await p.click('dialog[open] [data-cxler]'); await p.waitForTimeout(500);
+  const j12 = await janela(B12);
+  conferir(j12, 'C12. enquanto o primeiro é lido, dá para abrir outro e-mail (sem "Espere")');
+  if (j12) { await p.click('dialog[open] [data-cxler]'); await p.waitForTimeout(500); }
+  const s12a = await p.evaluate(() => ({ toasts: window.__toasts.slice() }));
+  conferir(s12a.toasts.some((t) => /na fila/i.test(t)) && !downloads.some((d) => d.ch === B12 + '/1'), 'C12. o segundo entra na fila e não baixa nada antes da vez (' + s12a.toasts.join(' | ') + ')');
+  await zerar();
+  await p.evaluate((id) => { ACT['caixa.abrir']({ id }); }, B12); await p.waitForTimeout(400);
+  const s12b = await p.evaluate(() => ({ toasts: window.__toasts.slice(), janela: !!document.querySelector('dialog[open] [data-cxler]') }));
+  conferir(!s12b.janela && s12b.toasts.some((t) => /já está na fila/i.test(t)), 'C12. tocar de novo no e-mail da fila só avisa que ele já está na fila (' + s12b.toasts.join(' | ') + ')');
+  await p.evaluate(() => window.__solta());
+  const conf12a = await p.waitForSelector('dialog[open] [name="_tipo"]', { timeout: 12000 }).then(() => true, () => false);
+  const antesB = downloads.some((d) => d.ch === B12 + '/1');
+  if (conf12a) { await p.click('dialog[open] [data-x]'); await p.waitForTimeout(300); }
+  const conf12b = await p.waitForSelector('dialog[open] [name="_tipo"]', { timeout: 12000 }).then(() => true, () => false);
+  conferir(conf12a && !antesB && conf12b && downloads.some((d) => d.ch === B12 + '/1'), 'C12. quando o primeiro termina, o segundo começa sozinho (baixa e abre a conferência dele)');
+  if (conf12b) { await p.click('dialog[open] [data-x]'); await p.waitForTimeout(500); }
+  const s12c = await p.evaluate((ids) => ({ lendo: Caixa._lendo, fila: Caixa._fila.length, naLista: ids.every((id) => Caixa.lista.some((m) => m.id === id)) }), [A12, B12]);
+  conferir(!s12c.lendo && s12c.fila === 0 && s12c.naLista, 'C12. no fim a fila esvazia; os dois cancelados continuam na Inbox (' + JSON.stringify(s12c) + ')');
+  await p.evaluate(() => { Garantias._lerUm = window.__lerUm0; });
+
   /* ---------- EN ---------- */
   console.log('\n— EN');
   await p.evaluate(() => setLang('en')); await p.waitForTimeout(300);
@@ -284,5 +315,5 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
 
   conferir(!lixo.erros.length, 'sem erro na página (' + lixo.erros.join(' | ') + ')');
   conferir(!lixo.nativos.length, 'sem alert/confirm nativo (' + lixo.nativos.join(' | ') + ')');
-  await terminar(falhas, browser, 'a caixa de e-mails da família (omni@) no OmniLifeONE 2.29.0');
+  await terminar(falhas, browser, 'a caixa de e-mails da família (omni@) no OmniLifeONE 2.29.1');
 })().catch((e) => { console.error(e); process.exit(1); });
