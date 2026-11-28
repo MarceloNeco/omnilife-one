@@ -1,5 +1,22 @@
 [
  {
+  "v": "2.30.0",
+  "d": "2026-11-28",
+  "hora": "23:59:00",
+  "pt": [
+   "💰 Conserto: os gastos marcados \"Enviar para o MoneyTRIO\" (compras, manutenção da casa e serviços do carro) agora chegam de verdade ao MoneyTRIO, pelo servidor e embaralhados com a chave da família. Antes ficavam só no aparelho.",
+   "✏️ Se você corrigir o valor, a data ou a categoria de um gasto já enviado, a correção vai junto; se apagar (ou virar orçamento), ele sai de lá.",
+   "🚗 As categorias do carro agora são as do MoneyTRIO: Mecânica e revisão, Funilaria e pintura, Pneus, Seguro Auto, IPVA e licenciamento e outras. Vai o apelido do carro, nunca a placa.",
+   "🗂 Em ⚙ → Integrações aparecem, só para conferir, os gastos antigos que nunca chegaram ao MoneyTRIO."
+  ],
+  "en": [
+   "💰 Fix: expenses marked \"Send to MoneyTRIO\" (purchases, home maintenance and car services) now really reach MoneyTRIO, through the server and scrambled with the family key. Before, they stayed only on the device.",
+   "✏️ If you correct the amount, date or category of an expense already sent, the correction goes too; if you delete it (or it becomes a quote), it's removed there.",
+   "🚗 Car categories now match MoneyTRIO's: Mechanics and service, Bodywork and paint, Tyres, Car insurance, Vehicle tax and licensing and more. The car's nickname goes, never the plate.",
+   "🗂 ⚙ → Integrations lists, just for checking, the old expenses that never reached MoneyTRIO."
+  ]
+ },
+ {
   "v": "2.29.1",
   "d": "2026-11-28",
   "hora": "21:30:00",

@@ -15,7 +15,13 @@
 | `index.html` → `Caixa.marcarLido()` | caixa-omni RN-15, RN-16 | C6, C9, C11 |
 | `index.html` → bloco `Caixa` | caixa-omni RN-17 | C10 (a senha não fica no armazenamento); a lista e a fila fora do aparelho: **sem teste** |
 | `index.html` → textos `tt()` da caixa | caixa-omni CA-14, CA-15 | EN (ES: sem teste) |
-| `index.html` → `Bridge.post()` (compras, manutenção, Vida do carro) | ponte-moneytrio RN-1, RN-5 | `teste/vida-carro-omni.js`, `teste/veiculos-omni.js` |
 | `index.html` → `SaudeMT.enviar()` | ponte-moneytrio RN-4 | `teste/giro-omni.js` G13, `teste/giro-moneytrio-omni.js` G6 |
 | `index.html` → `Maint` (D-G2) | ponte-moneytrio RN-6 | `teste/garantias-omni.js` |
-| (Parte 1 e 2, a construir) | ponte-moneytrio RN-8 a RN-22 | CA-3 a CA-12: **sem teste** |
+| `index.html` → `PonteMT.gasto()`, `montar()`, `_enviar()` | ponte-moneytrio RN-8 a RN-12, RN-23, RN-26, RN-27 | `teste/ponte-mt-omni.js` P1–P3, P5–P8 |
+| `index.html` → `PonteMT.apagar()`; `Vida.editar()`/`Vida.apagar()`; compra apagada | ponte-moneytrio RN-24 | P4 |
+| `index.html` → `MT_SUB_CARRO`, `mtSubCarro()`, `mtSubOk()` | ponte-moneytrio RN-25 | P1, P4, `teste/veiculos-omni.js` |
+| `index.html` → `PonteMT.mostra()` e as caixinhas | ponte-moneytrio RN-10, RN-13 | P11, `teste/garantias-omni.js` |
+| `index.html` → `Vida.editar(…, {docs})`, `Caixa._limpar()` (`para`) | ponte-moneytrio RN-28 | P10, `teste/caixa-omni.js` C8 |
+| `index.html` → `Giro.marcarPonte()`, `Giro.regastar()` | ponte-moneytrio RN-31 | P12 |
+| `index.html` → `PonteMT.antigos()`, `SetViews.integr()` | ponte-moneytrio RN-16, RN-17 | P13 |
+| (Parte 2, a construir) | ponte-moneytrio RN-18 a RN-22, RN-29, RN-30 | CA-8 a CA-12: **sem teste** |

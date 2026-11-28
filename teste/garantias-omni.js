@@ -11,7 +11,7 @@
        da casa); data errada, versão nova, __proto__, PDF que não é PDF e o resto recusam o arquivo inteiro dizendo qual item
      - B0, versão antiga: editar o objeto pelo ✏️ do Onde está? e marcar na planta mantêm a garantia; o merge3 da nuvem
        mantém o campo que só um lado tem, soma atendimentos com ids diferentes e o mesmo objeto nos 2 celulares dá o mesmo ref
-     - nada vai ao MoneyTRIO (Bridge.post, sol_ponte); console, Telem e o registro do objeto sem CPF, chave ou pedido
+     - nada vai ao MoneyTRIO (PonteMT.gasto, sol_ponte); console, Telem e o registro do objeto sem CPF, chave ou pedido
      G2 — a aba 🧾 Garantias e a lista
      - a aba depois de 🚗 Veículos (TABS, ícone, ☰ "Casa, carro e papéis", barra de atalhos), o id casa.garantias do RootifyONE
        (Rec e recursos-do-app.json); desligada: some do ☰, da barra e da 🔍, e o endereço mostra "Função desligada"
@@ -122,7 +122,7 @@
        vez = hoje) e grava um lembrete da Manutenção da casa com coisa = o objeto, "… — nome", em dias, e o "Quem vê" do objeto; o "já
        existe" em Casa → Manutenção sem equipamento ("Ligar" grava só o coisa e o "Quem vê"; "Cancelar" segue para a janela); sem
        sugestão, "＋ Lembrete de manutenção"; a última vez no futuro recusada; a sugestão rápida de Casa → Manutenção some (pelo começo
-       do título); ✓ Feito hoje (sem a caixinha do MoneyTrio e nada no Bridge.post), editar pelo título (intervalo fora da lista "como
+       do título); ✓ Feito hoje (sem a caixinha do MoneyTrio e nada no PonteMT.gasto), editar pelo título (intervalo fora da lista "como
        está"), 📅 Remarcar e 🚫 Parar de avisar (com a pergunta); nada gravado na garantia
      - os avisos: vencido no 🔔 (vermelho), no Início, na Agenda, no celular (uma vez) e na 4ª linha; tocar no 🔔, na Agenda e na 🔍
        abre a ficha; sem a última vez (do 📥): o texto do 🛠 e nenhum aviso; saiu de casa (some do 🔔, da Agenda, do celular e do bastão;
@@ -451,7 +451,7 @@ const conferirCasos = (casos, res, prefixo) => casos.forEach((c, i) => {
   await p.evaluate(async () => {
     await Vault.setup('senha-de-mentira-123'); AOne.save({ hello: 1, tips: { house: 1, cars: 1, garantias: 1 } });
     S.prefs.telem = true;
-    window.__mt = []; Bridge.post = (m) => { window.__mt.push(m); };
+    window.__mt = []; PonteMT.mostra = () => true; PonteMT.gasto = (ref, d) => { window.__mt.push(Object.assign({ ref }, d)); return true; };   /* 2.30.0: o envio é o PonteMT; aqui, como se pudesse mandar */
     window.__rpc = []; const rpc0 = Conta.rpc.bind(Conta); Conta.rpc = (n, a) => { window.__rpc.push(n); return rpc0(n, a); };
   });
 
@@ -3274,7 +3274,7 @@ const conferirCasos = (casos, res, prefixo) => casos.forEach((c, i) => {
   conferir(b4 && await p.evaluate((id) => S.route.tab === 'garantias' && S.route.sub === 'ficha' && S.route.arg === id, I4q.pu), 'EQ4. 🔍 acha o lembrete e tocar abre a ficha do purificador');
   await fecharJanelas(p);
 
-  /* ---------- ✓ Feito hoje: a próxima em hoje + 183 e o histórico; sem a caixinha do MoneyTrio (com a ponte ligada) e nada no Bridge.post ---------- */
+  /* ---------- ✓ Feito hoje: a próxima em hoje + 183 e o histórico; sem a caixinha do MoneyTrio (com a ponte ligada) e nada no PonteMT.gasto ---------- */
   const mt0 = await p.evaluate(() => window.__mt.length), ponteLigada = await p.evaluate(() => Bridge.cfg().enabled === true);
   await p.evaluate((id) => go('garantias', 'ficha', id), I4q.pu); await p.waitForTimeout(400);
   await p.click('#screen #garmt [data-act="mt.done"]', { timeout: 5000 }).catch(() => {});
@@ -3284,7 +3284,7 @@ const conferirCasos = (casos, res, prefixo) => casos.forEach((c, i) => {
   const mF = await mtId(mid4);
   conferir(abriuFq4 && ponteLigada && !jF.mt && jF.d === H4, 'EQ4. "✓ Feito hoje" (com a ponte do MoneyTrio ligada): a janela de sempre com hoje, sem a caixinha "💰 Enviar o custo para o MoneyTrio" (' + JSON.stringify(jF) + ')');
   conferir(mF && mF.last === H4 && mF.next === prox183 && mF.nextManual === false && (mF.history || []).length === 1 && mF.history[0].d === H4 && +mF.history[0].cost === 45 && mF.coisa === I4q.pu && await p.evaluate(() => window.__mt.length) === mt0,
-    'EQ4. ... registrar (com custo): a última vez hoje, a próxima em hoje + 183, o histórico com o custo, o coisa fica, e nada vai ao Bridge.post (' + JSON.stringify(mF && { last: mF.last, next: mF.next, h: mF.history }) + ')');
+    'EQ4. ... registrar (com custo): a última vez hoje, a próxima em hoje + 183, o histórico com o custo, o coisa fica, e nada vai ao PonteMT.gasto (' + JSON.stringify(mF && { last: mF.last, next: mF.next, h: mF.history }) + ')');
   const jM2 = await p.evaluate(async (id) => { Maint.done(id); await new Promise((r) => setTimeout(r, 400)); const m = document.querySelector('dialog[open]'), c = m && m.querySelector('[name="mt"]'); return { tem: !!c, marcada: !!(c && c.checked) }; }, m2);
   await fecharJanelas(p);
   conferir(jM2.tem && jM2.marcada, 'EQ4. ... a caixinha do MoneyTrio continua (marcada) num lembrete da casa sem equipamento (' + JSON.stringify(jM2) + ')');
@@ -4433,7 +4433,7 @@ const conferirCasos = (casos, res, prefixo) => casos.forEach((c, i) => {
   /* ---------- nada sai e nada vaza ---------- */
   console.log('\n— nada sai do aparelho');
   const fim = await p.evaluate(() => ({ mt: window.__mt.length, ponte: window.__rpc.filter((n) => /ponte/.test(n)).length, things: JSON.stringify(DB.raw('things')), telem: JSON.stringify(Telem.list()) }));
-  conferir(fim.mt === 0 && fim.ponte === 0, 'nada vai ao MoneyTRIO (nem Bridge.post, nem sol_ponte)');
+  conferir(fim.mt === 0 && fim.ponte === 0, 'nada vai ao MoneyTRIO (nem PonteMT.gasto, nem sol_ponte)');
   conferir(!/_sec/.test(fim.things) && ![PEDIDO, CHAVE, CPF].some((x) => fim.things.includes(x)), 'o registro dos objetos não tem "_sec", pedido, chave da nota nem CPF');
   const logs = consoleTxt.join('\n') + fim.telem;
   conferir(![PEDIDO, CHAVE, CPF].some((x) => logs.includes(x)), 'console e Telem sem pedido, chave da nota ou CPF');

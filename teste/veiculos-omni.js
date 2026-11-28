@@ -181,38 +181,40 @@ const fecharJanelas = (p) => p.evaluate(() => { document.querySelectorAll('dialo
   conferir(erroMeio === 'falha de mentira' && JSON.stringify(n) === JSON.stringify(antes) && await p.evaluate(() => !DB.all('maint').some((m) => /óleo/.test(m.title))), 'falha no meio da ficha: desfaz carro, cofre, documento e PDF (' + JSON.stringify(n) + ')');
   conferir(await p.evaluate(async () => { const s = Cars.validar({ formato: 'omnilife.ficha-veiculo', versao: 1, veiculo: { nome: 'x' }, documento: { arquivo: { base64: 'AAAAA' } } }); return s !== ''; }), 'PDF em base64 cortado é recusado antes de gravar');
 
-  /* 2.20.1: manutenção do carro vai ao MoneyTRIO com a categoria que existe lá (nunca "Manutenção") */
+  /* 2.20.1 → 2.30.0: manutenção do carro vai ao MoneyTRIO com uma categoria da lista de lá (nunca "Manutenção"), pelo PonteMT */
   const PONTE = 'ecossistema.ponte.v1';
-  const ids = await p.evaluate(async (PONTE) => {
-    localStorage.removeItem(PONTE); await DB.saveSetting({ mt: Object.assign({}, Bridge.cfg(), { enabled: true }) });
+  const ids = await p.evaluate(async () => {
+    window.__mtv = []; PonteMT.mostra = () => true; PonteMT.gasto = (ref, d) => { window.__mtv.push(Object.assign({ ref }, d)); return true; };
+    await DB.saveSetting({ mt: Object.assign({}, Bridge.cfg(), { enabled: true }) });
     const rev = DB.all('maint').find((m) => m.title === 'Revisão do carro');
     const cox = await DB.put('maint', { title: 'Troca do coxim (teste)', cat: 'carro', interval: 365 });
+    const pneu = await DB.put('maint', { title: 'Rodízio dos pneus (teste)', cat: 'carro', interval: 180 });
     const casa = await DB.put('maint', { title: 'Limpeza da caixa (teste)', cat: 'casa', interval: 180 });
-    return { rev: rev.id, cox: cox.id, casa: casa.id };
-  }, PONTE);
+    return { rev: rev.id, cox: cox.id, pneu: pneu.id, casa: casa.id };
+  });
   const registrar = async (id, escolha) => {
     await p.evaluate((id) => { ACT['mt.done']({ id }); }, id); await p.waitForSelector('dialog[open] [name="cost"]');
     const sugestao = await p.evaluate(() => { const s = document.querySelector('dialog[open] [name="mtsub"]'); return s ? s.value : null; });
     if (escolha) await p.selectOption('dialog[open] [name="mtsub"]', escolha);
     await p.fill('dialog[open] [name="cost"]', '100'); await p.locator('dialog[open] [data-ok]').click(); await p.waitForTimeout(300);
-    const ultima = await p.evaluate((PONTE) => { const m = (JSON.parse(localStorage.getItem(PONTE) || '{"msgs":[]}').msgs || []); return m[m.length - 1] && m[m.length - 1].dados; }, PONTE);
+    const ultima = await p.evaluate(() => window.__mtv[window.__mtv.length - 1] || null);
     return { sugestao, ultima };
   };
   let rg = await registrar(ids.rev);
-  conferir(rg.sugestao === 'Revisao Periodica' && rg.ultima.grupo === 'VEICULO' && rg.ultima.sub === 'Revisao Periodica', 'revisão do carro: sugere e envia "Revisao Periodica" (' + JSON.stringify(rg) + ')');
-  rg = await registrar(ids.cox);
-  conferir(rg.sugestao === 'Mecânico / Eletrico / Funilaria' && rg.ultima.sub === 'Mecânico / Eletrico / Funilaria', 'coxim: sugere e envia "Mecânico / Eletrico / Funilaria"');
-  rg = await registrar(ids.cox, 'Revisao Periodica');
-  conferir(rg.ultima.sub === 'Revisao Periodica', 'dá para trocar a categoria sugerida');
+  conferir(rg.sugestao === 'Mecânica e revisão' && rg.ultima.grupo === 'VEICULO' && rg.ultima.sub === 'Mecânica e revisão', 'revisão do carro: sugere e envia "Mecânica e revisão" (' + JSON.stringify(rg) + ')');
+  rg = await registrar(ids.pneu);
+  conferir(rg.sugestao === 'Pneus' && rg.ultima.sub === 'Pneus', 'rodízio dos pneus: sugere e envia "Pneus"');
+  rg = await registrar(ids.cox, 'Funilaria e pintura');
+  conferir(rg.ultima.sub === 'Funilaria e pintura', 'dá para trocar a categoria sugerida');
   rg = await registrar(ids.casa);
-  conferir(rg.sugestao === null && rg.ultima.grupo === 'HABITACAO' && rg.ultima.sub === 'Manutenção', 'manutenção da casa continua igual (HABITACAO, "Manutenção")');
-  conferir(await p.evaluate((PONTE) => !(JSON.parse(localStorage.getItem(PONTE)).msgs || []).some((m) => m.dados && m.dados.grupo === 'VEICULO' && m.dados.sub === 'Manutenção'), PONTE), 'nenhum custo do carro sai com "Manutenção"');
-  /* enviados antes com "Manutenção": só listados, nada reenviado */
-  const antes2 = await p.evaluate((PONTE) => { const b = JSON.parse(localStorage.getItem(PONTE)); b.msgs.push({ id: 'velho1', de: 'omnilife-one', para: 'moneytrio', tipo: 'gasto', criadoEm: '2026-10-20T10:00:00Z', lidoEm: null, dados: { valor: 350, grupo: 'VEICULO', sub: 'Manutenção', desc: 'Troca de óleo (OmniLifeONE)', data: '2026-10-20' } }); localStorage.setItem(PONTE, JSON.stringify(b)); return b.msgs.length; }, PONTE);
+  conferir(rg.sugestao === null && rg.ultima.grupo === 'HABITACAO' && rg.ultima.sub === 'Manutenção' && !rg.ultima.carro, 'manutenção da casa: HABITACAO, "Manutenção", sem carro');
+  conferir(await p.evaluate(() => !window.__mtv.some((d) => d.grupo === 'VEICULO' && d.sub === 'Manutenção')), 'nenhum custo do carro sai com "Manutenção"');
+  /* os de antes da 2.30.0, presos no aparelho: só listados, nada reenviado */
+  const antes2 = await p.evaluate((PONTE) => { localStorage.setItem(PONTE, JSON.stringify({ v: 1, msgs: [{ id: 'velho1', de: 'omnilife-one', para: 'moneytrio', tipo: 'gasto', criadoEm: '2026-10-20T10:00:00Z', lidoEm: null, dados: { valor: 350, grupo: 'VEICULO', sub: 'Manutenção', desc: 'Troca de óleo (OmniLifeONE)', data: '2026-10-20' } }] })); return window.__mtv.length; }, PONTE);
   await p.evaluate(() => go('settings', 'integr')); await p.waitForTimeout(400);
   txt = await p.locator('body').innerText();
-  conferir(txt.includes('Custos do carro enviados com "Manutenção"') && txt.includes('Troca de óleo (OmniLifeONE)') && /350,00/.test(txt) && txt.includes('o MoneyTRIO ainda não leu'), 'Integrações lista o que já foi com "Manutenção" (data, valor, descrição)');
-  conferir(await p.evaluate((PONTE) => JSON.parse(localStorage.getItem(PONTE)).msgs.length, PONTE) === antes2, 'a lista não reenvia nada');
+  conferir(txt.includes('Gastos antigos que não chegaram ao MoneyTRIO') && txt.includes('Troca de óleo (OmniLifeONE)') && /350,00/.test(txt), 'Integrações lista os gastos antigos presos no aparelho (data, valor, descrição)');
+  conferir(await p.evaluate(() => window.__mtv.length) === antes2, 'a lista não reenvia nada');
   await foto(p, '08-integracoes-moneytrio', '#main h4');
 
   /* inglês */

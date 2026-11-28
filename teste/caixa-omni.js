@@ -77,7 +77,7 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   await p.evaluate(async (a) => {
     await Vault.setup('senha-de-mentira-123'); AOne.save({ hello: 1, tips: { house: 1, cars: 1, garantias: 1, inbox: 1 } });
     AI.on = () => false;
-    window.__mt = []; Bridge.post = (m) => { window.__mt.push(m); };
+    window.__mt = []; PonteMT.mostra = () => true; PonteMT.gasto = (ref, d) => { window.__mt.push(Object.assign({ ref }, d)); return true; };
     await DB.put('places', { kind: 'veiculo', name: 'Carro Exemplo', vis: 'familia' });
     /* a nuvem de mentira: o motor-intake responde daqui */
     window.__cx = { rpc: [], msgs: a.msgs, falharMarcar: false };
@@ -218,10 +218,13 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   const antes8 = await p.evaluate(() => ({ m: DB.raw('maint').length, f: DB.raw('files').length }));
   await janela(U(2)); await p.click('dialog[open] [data-cxler]');
   const conf8 = await p.waitForSelector('dialog[open] [name="itens"]', { timeout: 12000 }).then(() => true, () => false);
-  const c8 = conf8 ? await p.evaluate(() => { const g = document.querySelector('dialog[open] [name="_guardarFoto"]'); return { guardar: g ? g.checked : null, itens: document.querySelector('dialog[open] [name="itens"]').value }; }) : {};
+  const c8 = conf8 ? await p.evaluate(() => { const g = document.querySelector('dialog[open] [name="_guardarFoto"]'), mt = document.querySelector('dialog[open] [name="mt"]'); return { guardar: g ? g.checked : null, itens: document.querySelector('dialog[open] [name="itens"]').value, mt: mt ? mt.checked : null }; }) : {};
   conferir(conf8 && c8.guardar === false && /óleo/i.test(c8.itens || ''), 'C8. a conferência do serviço do carro, com o que foi lido e "Guardar a foto da nota" desmarcado (' + JSON.stringify(c8) + ')');
+  conferir(c8.mt === true, 'C8. pelo omni@: "Enviar o custo para o MoneyTRIO" aparece marcado (2.30.0)');
   if (conf8) { await p.click('dialog[open] [data-ok]'); await p.waitForTimeout(900); }
   const s8 = await p.evaluate((id) => ({ m: DB.raw('maint').length, novo: DB.raw('maint').slice(-1)[0], f: DB.raw('files').length, lido: !!window.__cx.msgs.find((m) => m.id === id).read_at }), U(2));
+  conferir(await p.evaluate(() => window.__mt.some((d) => /^servico:/.test(d.ref) && d.grupo === 'VEICULO')), 'C8. o custo do serviço vai ao MoneyTRIO pelo PonteMT');
+  conferir(await p.evaluate(() => Caixa._limpar({ id: 'x', address: 'Docs@SolverONE.com.br', details: {} }).para === 'docs@solverone.com.br'), 'C8. a caixa guarda para qual endereço veio o e-mail (docs@ não manda ao MoneyTRIO: teste ponte-mt-omni.js P10)');
   conferir(s8.m === antes8.m + 1 && (s8.novo.files || []).length === 0 && s8.f === antes8.f && s8.lido, 'C8. salvou o serviço sem a foto e marcou o e-mail como lido (' + JSON.stringify({ m: s8.m, files: s8.novo && s8.novo.files, lido: s8.lido }) + ')');
 
   /* ---------- C9: lista pronta ---------- */

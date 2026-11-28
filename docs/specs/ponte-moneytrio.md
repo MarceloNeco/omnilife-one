@@ -1,7 +1,7 @@
 # Ficha: 💰 Ponte com o MoneyTRIO (gastos e papéis entre os apps)
 
-App: OmniLifeONE · Unidade: `ponte-moneytrio` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: formato confirmado pelo MoneyTRIO (28/Nov/2026); a revisão com os ajustes espera o "pode" do dono
-Arquivos: `index.html` (`Bridge`: `post`, `cfg`, `enabled`, `pending`, `antigosCarro`, `mtPrices`, `refPrice`; `SaudeMT`; os envios em `Shop` (fim da compra), `ShopImport.toMT`, `Maint` ("✓ Feito"), `Vida.editar`; o cartão de ⚙ → Integrações `integr()`) · Contrato da Ponte: `rootify-one/PLATAFORMA-DADOS.md` (C5, `sol_ponte`) · Testes: `teste/vida-carro-omni.js`, `teste/veiculos-omni.js`, `teste/garantias-omni.js`, `teste/giro-omni.js`, `teste/giro-moneytrio-omni.js`, `teste/mock-sol.js`
+App: OmniLifeONE · Unidade: `ponte-moneytrio` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: aprovada pelo dono (28/Nov/2026); Parte 1 feita na 2.30.0; Parte 2 espera o MoneyTRIO
+Arquivos: `index.html` (`Bridge`: `post`, `cfg`, `enabled`, `pending`, `antigosCarro`, `mtPrices`, `refPrice`; `SaudeMT`; os envios em `Shop` (fim da compra), `ShopImport.toMT`, `Maint` ("✓ Feito"), `Vida.editar`; o cartão de ⚙ → Integrações `integr()`) · Contrato da Ponte: `rootify-one/PLATAFORMA-DADOS.md` (C5, `sol_ponte`) · Testes: `teste/ponte-mt-omni.js`, `teste/vida-carro-omni.js`, `teste/veiculos-omni.js`, `teste/garantias-omni.js`, `teste/giro-omni.js`, `teste/giro-moneytrio-omni.js`, `teste/mock-sol.js`
 
 ## 1. Para que serve
 Quem usa o OmniLife e o MoneyTRIO não precisa anotar a mesma coisa duas vezes. O gasto da oficina anotado no OmniLife
@@ -37,6 +37,8 @@ seu app, e o que for do outro app segue pela Ponte.
 | RN-25 | Carro: `grupo` "VEICULO" e `sub` da lista do MoneyTRIO (Mecânica e revisão, Funilaria e pintura, Pneus, Seguro Auto, IPVA e licenciamento, Combustível, Estacionamento, Tag e pedágio, Multas, Lavagem). A escolha de categoria do OmniLife passa a mostrar essa lista (hoje mostra "Revisao Periodica" e "Mecânico / Eletrico / Funilaria", que deixam de existir). Mercado: "HABITACAO"/"Supermercado". Casa: "HABITACAO"/"Manutenção" (sugestão; o MoneyTRIO pergunta se não conhecer). | 🟡 proposta (lista do MoneyTRIO) | `MT_SUB_CARRO`, `mtSubCarro()` |
 | RN-26 | O gasto do carro leva `carro` (o apelido, NUNCA a placa) e `carro_ref` (o id do carro no OmniLife). | 🟡 proposta (contrato do MoneyTRIO) | — |
 | RN-27 | `per` = o apelido de quem anotou; `forma` traduzida: Crédito → `cartao`, Débito → `debito`, Pix → `pix`, Dinheiro → `dinheiro`, Boleto → `boleto`; vale-alimentação e outras ficam sem `forma`. `cartao_final` e `parcelas` só quando o OmniLife souber (hoje não pergunta). | 🟡 proposta | `PAYS` |
+| RN-31 | Na troca da chave de segurança, um gasto ainda não lido pelo MoneyTRIO e fechado com a chave de antes vai de novo com a nova (mesmo `ref`) e só então sai da fila; sem as duas chaves neste aparelho, fica como está. (Consequência técnica da RN-12: sem isso o gasto se perderia ou travaria o "Terminar a troca".) | 🟢 | `Giro.marcarPonte()`, `Giro.regastar()` |
+| RN-32 | Limite conhecido: apagar um lembrete de manutenção inteiro não desfaz no MoneyTRIO os custos já enviados pelo "✓ Feito"; editar no aparelho B um serviço enviado pelo aparelho A manda uma vez a correção mesmo sem mudança. | 🟢 | `PonteMT.gasto()`, `Maint` |
 | RN-28 | Serviço do carro salvo de um e-mail que chegou pelo **docs@** não vai pela Ponte (o MoneyTRIO já recebeu o mesmo e-mail): "Mandar ao MoneyTRIO" vem desligado, com o motivo. Pelo **omni@**, vai normalmente. | 🟡 proposta (regra do MoneyTRIO) | `Caixa` (campo `address` do e-mail) |
 | RN-15 | As compras do mercado e a manutenção da casa também vão, pelo mesmo caminho do carro. | 🟢 decisão do dono ("pode" de 28/Nov/2026, com a recomendação) | — |
 | RN-16 | Os gastos antigos presos neste aparelho (RN-1) não são reenviados; ⚙ → Integrações mostra a lista só para conferir (como já faz com os do carro de antes da 2.20.1). | 🟢 decisão do dono ("pode" de 28/Nov/2026, com a recomendação) | — |
@@ -58,20 +60,22 @@ seu app, e o que for do outro app segue pela Ponte.
 |---|---|---|---|---|
 | CA-1 | integração ligada | o dono salva um serviço do carro com custo | hoje: fica em `ecossistema.ponte.v1` (RN-1) | `teste/vida-carro-omni.js` (Bridge de mentira) |
 | CA-2 | Saúde ligada, Senhas abertas | muda o médico | `saude-resumo` cifrado vai pela Ponte | `teste/giro-omni.js` (G13), `teste/giro-moneytrio-omni.js` (G6) |
-| CA-3 | Parte 1, Senhas abertas, na nuvem | salva um serviço do carro com custo e "Mandar ao MoneyTRIO" | uma mensagem `gasto` na `sol_ponte`, `{v:1, cif}`, que abre com a chave da família e traz valor, data, grupo, sub, descrição e `ref` | **sem teste** (a fazer) |
-| CA-4 | Parte 1, Senhas fechadas | salva o serviço | fica pendente; ao abrir as Senhas, vai uma vez só | **sem teste** (a fazer) |
-| CA-5 | Parte 1 | salva de novo o mesmo serviço sem mudar nada | não manda de novo | **sem teste** (a fazer) |
-| CA-5b | Parte 1, serviço já enviado | muda o valor | manda o mesmo `ref` com o valor novo | **sem teste** (a fazer) |
-| CA-5c | Parte 1, serviço já enviado | apaga o serviço (ou vira orçamento) | manda `acao:"apagar"` com o mesmo `ref` | **sem teste** (a fazer) |
-| CA-5d | Parte 1 | anota um serviço do carro | `grupo` VEICULO, `sub` da lista do MoneyTRIO, `carro` = apelido, `carro_ref`, sem placa em lugar nenhum | **sem teste** (a fazer) |
-| CA-5e | Parte 1, compra no Crédito | termina a compra | `forma` = `cartao`, `per` = apelido de quem anotou | **sem teste** (a fazer) |
-| CA-5f | Parte 1, e-mail do docs@ com nota de oficina | salva o serviço pela 📬 caixa | não manda ao MoneyTRIO e diz por quê; pelo omni@, manda | **sem teste** (a fazer) |
-| CA-6 | Parte 1, integração desligada na plataforma | salva | nada vai e o app avisa | **sem teste** (a fazer) |
-| CA-7 | Parte 1, troca da chave em curso | salva | fica pendente e vai com a chave nova | **sem teste** (a fazer) |
+| CA-3 | Parte 1, Senhas abertas, na nuvem | salva um serviço do carro com custo e "Mandar ao MoneyTRIO" | uma mensagem `gasto` na `sol_ponte`, `{v:1, cif}`, que abre com a chave da família e traz valor, data, grupo, sub, descrição e `ref` | `teste/ponte-mt-omni.js` P1 |
+| CA-4 | Parte 1, Senhas fechadas | salva o serviço | fica pendente; ao abrir as Senhas, vai uma vez só | `teste/ponte-mt-omni.js` P5 |
+| CA-5 | Parte 1 | salva de novo o mesmo serviço sem mudar nada | não manda de novo | `teste/ponte-mt-omni.js` P2 |
+| CA-5b | Parte 1, serviço já enviado | muda o valor | manda o mesmo `ref` com o valor novo | `teste/ponte-mt-omni.js` P3 |
+| CA-5c | Parte 1, serviço já enviado | apaga o serviço (ou vira orçamento) | manda `acao:"apagar"` com o mesmo `ref` | `teste/ponte-mt-omni.js` P4 |
+| CA-5d | Parte 1 | anota um serviço do carro | `grupo` VEICULO, `sub` da lista do MoneyTRIO, `carro` = apelido, `carro_ref`, sem placa em lugar nenhum | `teste/ponte-mt-omni.js` P1, P4; `veiculos-omni.js` |
+| CA-5e | Parte 1, compra no Crédito | termina a compra | `forma` = `cartao`, `per` = apelido de quem anotou | `teste/ponte-mt-omni.js` P8 |
+| CA-5f | Parte 1, e-mail do docs@ com nota de oficina | salva o serviço pela 📬 caixa | não manda ao MoneyTRIO e diz por quê; pelo omni@, manda | `teste/ponte-mt-omni.js` P10; `caixa-omni.js` C8 |
+| CA-6 | Parte 1, integração desligada na plataforma | salva | nada vai e o app avisa | `teste/ponte-mt-omni.js` P6 |
+| CA-7 | Parte 1, troca da chave em curso | salva | fica pendente e vai com a chave nova | `teste/ponte-mt-omni.js` P7, P12 |
 | CA-8 | Parte 2, uma `servico-carro` do MoneyTRIO | o responsável abre a 📥 Inbox e confirma | vira um serviço na Vida do carro, marca como lido e não volta ao MoneyTRIO | **sem teste** (a fazer) |
 | CA-9 | Parte 2, uma `equipamento` | confirma | vira um aparelho em Equipamentos e garantias e marca como lido | **sem teste** (a fazer) |
 | CA-10 | Parte 2 | "🚫 Não é para o OmniLife" | marca como lido sem salvar | **sem teste** (a fazer) |
 | CA-11 | Parte 2, membro ou criança | abre a 📥 Inbox | não vê nada da Ponte | **sem teste** (a fazer) |
+| CA-13 | Parte 1, membro ou "só neste aparelho" | anota serviço ou compra | a caixinha do MoneyTRIO nem aparece | `teste/ponte-mt-omni.js` P11 |
+| CA-14 | Parte 1, gasto não lido com a chave de antes | a troca da chave termina | vai de novo com a nova e só então sai da fila | `teste/ponte-mt-omni.js` P12 |
 | CA-12 | Parte 1 e 2, com o MoneyTRIO de verdade | os dois apps conversam | o MoneyTRIO mostra o gasto para confirmar; o OmniLife mostra o que ele mandou | **sem teste** (a fazer, como o G6 com `MONEYTRIO=`) |
 
 ## 4. Telas e fluxo
@@ -116,4 +120,5 @@ OmniLife ↔ MoneyTRIO pela `sol_ponte`; (9) retrocompatibilidade: RN-16; (10) s
 | 06/Nov/2026 | 2.23.0 | RN-4: Saúde pela Ponte | MoneyTRIO, aprovado pelo dono |
 | 28/Nov/2026 | 2.29.1 | Extração (RN-1 a RN-7) e proposta das Partes 1 e 2 (RN-8 a RN-22); RN-13 decidida pelo dono | dono, pelo motor-intake |
 | 28/Nov/2026 | 2.29.1 | Ficha aprovada ("pode"); RN-15, RN-16 e RN-17 decididas com as recomendações | dono |
+| 28/Nov/2026 | 2.30.0 | Parte 1 feita (`PonteMT`), com o "pode" do dono; RN-31 (a troca da chave reenvia o gasto não lido) e RN-32 (limites) acrescentadas como consequência técnica; RN-5 substituída pela RN-23 | dono |
 | 28/Nov/2026 | 2.29.1 | Formato confirmado pelo MoneyTRIO: RN-8, RN-9, RN-14, RN-19 e RN-30 confirmadas; novas RN-23 a RN-29 (correção e apagar pelo mesmo `ref`, categorias do carro do MoneyTRIO, apelido do carro sem placa, `per` e `forma`, docs@ não passa pela Ponte, marcar lido ao guardar). Espera o "pode" | MoneyTRIO |
