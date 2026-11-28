@@ -1,6 +1,6 @@
 # Ficha: 💰 Ponte com o MoneyTRIO (gastos e papéis entre os apps)
 
-App: OmniLifeONE · Unidade: `ponte-moneytrio` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: extraída + proposta, esperando o "pode" do dono e o formato confirmado pelo MoneyTRIO
+App: OmniLifeONE · Unidade: `ponte-moneytrio` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: aprovada pelo dono (28/Nov/2026); o código espera o formato confirmado pelo MoneyTRIO
 Arquivos: `index.html` (`Bridge`: `post`, `cfg`, `enabled`, `pending`, `antigosCarro`, `mtPrices`, `refPrice`; `SaudeMT`; os envios em `Shop` (fim da compra), `ShopImport.toMT`, `Maint` ("✓ Feito"), `Vida.editar`; o cartão de ⚙ → Integrações `integr()`) · Contrato da Ponte: `rootify-one/PLATAFORMA-DADOS.md` (C5, `sol_ponte`) · Testes: `teste/vida-carro-omni.js`, `teste/veiculos-omni.js`, `teste/garantias-omni.js`, `teste/giro-omni.js`, `teste/giro-moneytrio-omni.js`, `teste/mock-sol.js`
 
 ## 1. Para que serve
@@ -32,9 +32,9 @@ seu app, e o que for do outro app segue pela Ponte.
 | RN-12 | Nunca no meio da troca da chave de segurança, nem com a chave de antes (igual à Saúde). | 🟡 proposta | `SaudeMT.enviar()` |
 | RN-13 | Aparelho novo comprado (Equipamentos e garantias) **não** manda o valor ao MoneyTRIO. | 🟢 decisão do dono (28/Nov/2026: "só o carro"; a compra já entra pela fatura do cartão) | — |
 | RN-14 | No MoneyTRIO, o gasto aparece para a pessoa **confirmar** antes de entrar nas contas. | 🟡 depende do MoneyTRIO | pedido do motor-intake (28/Nov/2026) |
-| RN-15 | [DÚVIDA] As compras do mercado e a manutenção da casa também vão (o mesmo conserto) ou só o carro? | 🔴 | PERGUNTAS.md #3 |
-| RN-16 | [DÚVIDA] Os gastos antigos presos neste aparelho (RN-1) não são reenviados; ⚙ → Integrações mostra a lista só para conferir (como já faz com os do carro de antes da 2.20.1)? | 🔴 | PERGUNTAS.md #4 |
-| RN-17 | [DÚVIDA] Os preços (OmniLife → MoneyTRIO `preco` e a volta `precos`) ficam de fora por agora? | 🔴 | PERGUNTAS.md #5 |
+| RN-15 | As compras do mercado e a manutenção da casa também vão, pelo mesmo caminho do carro. | 🟢 decisão do dono ("pode" de 28/Nov/2026, com a recomendação) | — |
+| RN-16 | Os gastos antigos presos neste aparelho (RN-1) não são reenviados; ⚙ → Integrações mostra a lista só para conferir (como já faz com os do carro de antes da 2.20.1). | 🟢 decisão do dono ("pode" de 28/Nov/2026, com a recomendação) | — |
+| RN-17 | Os preços (OmniLife → MoneyTRIO `preco` e a volta `precos`) ficam de fora por agora; o envio de `preco` deixa de ser gravado. | 🟢 decisão do dono ("pode" de 28/Nov/2026, com a recomendação) | — |
 
 ### Parte 2 (proposta): MoneyTRIO → OmniLife
 | # | Regra | Confiança | Fonte |
@@ -89,9 +89,7 @@ OmniLife ↔ MoneyTRIO pela `sol_ponte`; (9) retrocompatibilidade: RN-16; (10) s
 (12) esta ficha. Trabalho de abrir e cifrar é rápido: não precisa do `Fundo`.
 
 ## 8. Lacunas e perguntas
-- PERGUNTAS.md #3: compras do mercado e manutenção da casa também? (RN-15)
-- PERGUNTAS.md #4: gastos antigos presos no aparelho, só mostrar sem reenviar? (RN-16)
-- PERGUNTAS.md #5: preços fora por agora? (RN-17)
+- Nenhuma pergunta aberta (as #3 a #5 foram respondidas no "pode" de 28/Nov/2026).
 - Dependência: o MoneyTRIO confirmar o formato (seção 5) e fazer o lado dele (mostrar para confirmar; mandar `servico-carro`
   e `equipamento`).
 
@@ -100,3 +98,4 @@ OmniLife ↔ MoneyTRIO pela `sol_ponte`; (9) retrocompatibilidade: RN-16; (10) s
 |---|---|---|---|
 | 06/Nov/2026 | 2.23.0 | RN-4: Saúde pela Ponte | MoneyTRIO, aprovado pelo dono |
 | 28/Nov/2026 | 2.29.1 | Extração (RN-1 a RN-7) e proposta das Partes 1 e 2 (RN-8 a RN-22); RN-13 decidida pelo dono | dono, pelo motor-intake |
+| 28/Nov/2026 | 2.29.1 | Ficha aprovada ("pode"); RN-15, RN-16 e RN-17 decididas com as recomendações | dono |

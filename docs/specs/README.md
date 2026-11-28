@@ -8,7 +8,7 @@ Legenda: 🟢 confirmada no código · 🟡 inferida · 🔴 lacuna (vira pergun
 
 | Unidade | Ficha | Estado | Versão base | Data |
 |---|---|---|---|---|
-| 📬 Caixa de e-mails da família (omni@) | [caixa-omni.md](caixa-omni.md) | extraída, esperando o "pode" do dono | 2.29.1 | 28/Nov/2026 |
-| 💰 Ponte com o MoneyTRIO | [ponte-moneytrio.md](ponte-moneytrio.md) | extraída + proposta, esperando o "pode" e o formato do MoneyTRIO | 2.29.1 | 28/Nov/2026 |
+| 📬 Caixa de e-mails da família (omni@) | [caixa-omni.md](caixa-omni.md) | aprovada (28/Nov/2026) | 2.29.1 | 28/Nov/2026 |
+| 💰 Ponte com o MoneyTRIO | [ponte-moneytrio.md](ponte-moneytrio.md) | aprovada (28/Nov/2026); código espera o formato do MoneyTRIO | 2.29.1 | 28/Nov/2026 |
 
 Outros arquivos: [PERGUNTAS.md](PERGUNTAS.md) (lacunas para o dono) · [RASTREABILIDADE.md](RASTREABILIDADE.md) (código → regra → teste).

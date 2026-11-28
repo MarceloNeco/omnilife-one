@@ -1,6 +1,6 @@
 # Ficha: 📬 Caixa de e-mails da família (omni@)
 
-App: OmniLifeONE · Unidade: `caixa-omni` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: extraída, esperando o "pode" do dono
+App: OmniLifeONE · Unidade: `caixa-omni` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: aprovada pelo dono (28/Nov/2026)
 Arquivos: `index.html` (bloco `Caixa`: `pode`, `vis`, `conferir`, `_limpar`, `sugestao`, `opcoes`, `row`, `abrir`, `descartar`, `marcarLido`, `baixar`, `senhaPdf`, `ler`, `_lerUm`; `ACT["caixa.abrir"]`; `CloudDriver.poll`; o `visibilitychange`; `Inbox.unread`/`level`/`feed`; `ShopImport.abrirPdf`/`senhas`; `Garantias._lerUm`/`importar`/`conferir`; `Vida._lerTexto`/`editar`) · Testes: `teste/caixa-omni.js`
 
 ## 1. Para que serve
@@ -94,3 +94,4 @@ Trabalho demorado no `Fundo` (RN-12). Textos em PT, EN e ES; o seletor mostra ES
 | 28/Nov/2026 | 2.29.0 | Unidade nova: RN-1 a RN-12 e RN-14 a RN-17 (D-I1 a D-I4) | dono, pelo motor-intake (fatia 7) |
 | 28/Nov/2026 | 2.29.1 | RN-13: fila, um e-mail por vez; o segundo espera a vez e começa sozinho (antes: "Espere") | dono |
 | 28/Nov/2026 | 2.29.1 | Extração inicial desta ficha (o código da 2.29.0 e da 2.29.1 veio antes da diretriz SDD) | diretriz SDD |
+| 28/Nov/2026 | 2.29.1 | Ficha aprovada ("pode"); perguntas #1 e #2 continuam abertas, sem impedir | dono |
