@@ -15,3 +15,7 @@
 | `index.html` → `Caixa.marcarLido()` | caixa-omni RN-15, RN-16 | C6, C9, C11 |
 | `index.html` → bloco `Caixa` | caixa-omni RN-17 | C10 (a senha não fica no armazenamento); a lista e a fila fora do aparelho: **sem teste** |
 | `index.html` → textos `tt()` da caixa | caixa-omni CA-14, CA-15 | EN (ES: sem teste) |
+| `index.html` → `Bridge.post()` (compras, manutenção, Vida do carro) | ponte-moneytrio RN-1, RN-5 | `teste/vida-carro-omni.js`, `teste/veiculos-omni.js` |
+| `index.html` → `SaudeMT.enviar()` | ponte-moneytrio RN-4 | `teste/giro-omni.js` G13, `teste/giro-moneytrio-omni.js` G6 |
+| `index.html` → `Maint` (D-G2) | ponte-moneytrio RN-6 | `teste/garantias-omni.js` |
+| (Parte 1 e 2, a construir) | ponte-moneytrio RN-8 a RN-22 | CA-3 a CA-12: **sem teste** |
