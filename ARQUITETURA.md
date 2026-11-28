@@ -710,6 +710,22 @@ sem framework: HTML, CSS e JavaScript puros.
   `editThing` (a nota nova e o 🗑 escondido de criança num equipamento), a nota do item das Senhas, `legal()` (a frase da série e do
   manual) e o CSS `.gar` (filtros e caixinha). O `recursos-do-app.json` (`casa.garantias`) tem o nome e o "onde" novos.
   Teste: `teste/garantias-omni.js` (G1 a G8 e EQ1 a EQ5).
+- `Caixa` (2.29.0) — **📬 a caixa de e-mails da família (omni@solverone.com.br, pelo motor-intake)**. Contrato: repositório
+  `motor-intake`, `supabase/functions/intake-email/README.md`. Só **chefe ou responsável**, na nuvem e com conta (`Caixa.pode()`;
+  `naNuvem()` separado para o teste). `conferir(forcar)`: no máximo a cada 15 min (`INTERVALO`), chamado pelo `CloudDriver.poll`
+  (20 s) e ao voltar ao app; `intake_unread_count(p_app "omnilife-one", p_group = S.family.id)` primeiro e, só com > 0,
+  `intake_message_list` (só não lidos, até 50). A lista fica **só na memória** (`_limpar`: só assunto, quem mandou, data e os anexos
+  `n > 0`; o arquivo 0 é o resumo .txt do motor). Entra na 📥 Inbox (`Inbox.unread/level/feed`, nível 1 "Importante") com
+  "📬 Chegaram N e-mails" uma vez por e-mail (`_vistos`). `abrir(id)`: um destino por anexo (`sugestao`: .json = 📋 lista pronta,
+  papel de oficina com carro cadastrado = 🚗 carro, foto ou PDF = 🧾 equipamento; ⏭️ deixar de fora) e "🚫 Não é para o
+  OmniLife" (`descartar`: confirma e marca como lido sem baixar). `ler`: baixa cada anexo pelo GET
+  `/functions/v1/intake-email?step=file&app=omnilife-one&id&n` com `Authorization: Bearer` + `apikey`; PDF com senha (D-I3) =
+  `senhaPdf` pergunta na hora (`askText` de senha; a senha fica só em `ShopImport.senhas`, um WeakMap preso ao arquivo, nunca
+  gravada); lê no `Fundo` com os mesmos leitores (`Garantias._lerUm`, `Vida._lerTexto`) e abre as conferências de sempre
+  (`Garantias.conferir` com `guardar: false`, `Vida.editar(..., { guardarOpcional: true })` com "Guardar a foto da nota"
+  desmarcado, `Garantias.importar(arquivo)` com o resumo do 📥). **`intake_mark_read` só quando TODOS os anexos escolhidos foram
+  salvos** (D-I4: fica só o texto e os campos; o servidor apaga os arquivos 24 h depois de lido). Erro de download, senha não
+  dada, cancelar ou falha ao marcar: o e-mail continua na Inbox. Teste: `teste/caixa-omni.js`.
 - `SaudeMT` (2.23.0) — **Saúde → MoneyTRIO**, híbrida e opcional (`DB.setting().mt.saude`, ⚙ → Integrações; só responsável, nuvem e
   Senhas da casa prontas — `SaudeMT.pode()`). `resumo()` = `{v:1, enviado_em, pessoas:[{perfil_id, apelido, operadora, validade, medico, especie?}]}`
   de quem tem plano, validade ou médico (pet com `especie: "pet"`); cifrado com a CF (`Cofre.vf`, formato `{c:1, kv, fk, iv, ct}`)

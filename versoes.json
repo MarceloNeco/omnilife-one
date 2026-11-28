@@ -1,5 +1,22 @@
 [
  {
+  "v": "2.29.0",
+  "d": "2026-11-28",
+  "hora": "15:30:00",
+  "pt": [
+   "📬 Novo: os e-mails mandados para omni@solverone.com.br chegam na 📥 Inbox (para o chefe e os responsáveis da família). Em cada e-mail você escolhe para onde vai cada anexo: 🧾 um equipamento (nota ou bilhete), 🚗 o carro (nota ou orçamento) ou 📋 uma lista pronta de equipamentos.",
+   "✅ Você confere tudo antes de salvar; o e-mail só é marcado como lido depois de salvo, e o servidor apaga os arquivos 24 horas depois. Fica no app só o que foi lido: o arquivo original só fica se você marcar \"Guardar\".",
+   "🔑 PDF com senha: o app pergunta a senha na hora, abre e não guarda.",
+   "🚫 \"Não é para o OmniLife\" tira da Inbox um e-mail que não interessa, sem baixar nada."
+  ],
+  "en": [
+   "📬 New: e-mails sent to omni@solverone.com.br arrive in the 📥 Inbox (for the family's heads and guardians). In each e-mail you choose where each attachment goes: 🧾 an item (invoice or certificate), 🚗 the car (invoice or quote) or 📋 a ready-made equipment list.",
+   "✅ You check everything before saving; the e-mail is marked as read only after it's saved, and the server deletes the files 24 hours later. Only what was read stays in the app: the original file stays only if you tick \"Save\".",
+   "🔑 Password-protected PDF: the app asks for the password on the spot, opens it and doesn't keep it.",
+   "🚫 \"Not for OmniLife\" removes an e-mail you don't need from the Inbox, without downloading anything."
+  ]
+ },
+ {
   "v": "2.28.0",
   "d": "2026-11-28",
   "hora": "09:47:00",
