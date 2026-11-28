@@ -1,5 +1,16 @@
 [
  {
+  "v": "2.29.1",
+  "d": "2026-11-28",
+  "hora": "21:30:00",
+  "pt": [
+   "📬 Fila de e-mails: se você tocar num e-mail enquanto outro ainda está sendo lido, ele entra na fila e começa sozinho quando o de agora terminar. O app continua livre enquanto isso."
+  ],
+  "en": [
+   "📬 E-mail queue: if you tap an e-mail while another is still being read, it joins the queue and starts on its own when the current one finishes. The app stays free meanwhile."
+  ]
+ },
+ {
   "v": "2.29.0",
   "d": "2026-11-28",
   "hora": "15:30:00",

@@ -31,6 +31,7 @@ sem framework: HTML, CSS e JavaScript puros.
 | `LEIA-ME-OmniLifeONE.html` | Passo a passo para o dono do app | Sim |
 | `ARQUITETURA.md`, `CREDITOS.md` | Este briefing e as licenças de terceiros | Sim |
 | `PENDENCIAS.md` | **Lista oficial e viva de pendências** (número, descrição, origem, situação) — combinado com o dono em 04/Out/2026. A cada entrega: atualizar a situação, acrescentar o que surgiu e dizer no resumo o que fechou | Sim, a cada entrega |
+| `docs/specs/` | **Fichas de especificação** (diretriz SDD do dono, 28/Nov/2026; modelo em `rootify-one/docs/specs/sdd-solverone.md`): `README.md` (índice), uma ficha por unidade (`caixa-omni.md`…), `PERGUNTAS.md` (lacunas para o dono) e `RASTREABILIDADE.md` (código → regra → teste). Mudança de comportamento começa pela ficha da unidade; o dono dá o "pode" na ficha antes do código | Sim, a cada mudança de comportamento na unidade |
 | `ajuda-botao.png`, `ajuda-icone.png`, `assistone-hd.png` | Arte do AssistONE. O botão flutuante usa `ajuda-botao.png` direto (arquivo canônico da plataforma, igual em todos os apps); os balões e o cartão em ⚙ usam a cópia pequena embutida `AONE_IMG` | Não trocar `ajuda-botao.png` por outra arte (é padrão da plataforma) |
 
 ## Nunca
@@ -726,6 +727,7 @@ sem framework: HTML, CSS e JavaScript puros.
   desmarcado, `Garantias.importar(arquivo)` com o resumo do 📥). **`intake_mark_read` só quando TODOS os anexos escolhidos foram
   salvos** (D-I4: fica só o texto e os campos; o servidor apaga os arquivos 24 h depois de lido). Erro de download, senha não
   dada, cancelar ou falha ao marcar: o e-mail continua na Inbox. Teste: `teste/caixa-omni.js`.
+  **Fila (2.29.1):** `ler(m, itens)` lê um e-mail por vez (`_lendo`, `_atual`); o que chega enquanto outro é lido vai para `_fila` e começa sozinho no `finally` do atual (`setTimeout`). O trabalho de cada e-mail está em `_lerUm`. Um por vez de propósito: dois OCR juntos deixam o celular lento; o app continua livre porque a leitura roda no `Fundo`. Teste C12.
 - `SaudeMT` (2.23.0) — **Saúde → MoneyTRIO**, híbrida e opcional (`DB.setting().mt.saude`, ⚙ → Integrações; só responsável, nuvem e
   Senhas da casa prontas — `SaudeMT.pode()`). `resumo()` = `{v:1, enviado_em, pessoas:[{perfil_id, apelido, operadora, validade, medico, especie?}]}`
   de quem tem plano, validade ou médico (pet com `especie: "pet"`); cifrado com a CF (`Cofre.vf`, formato `{c:1, kv, fk, iv, ct}`)

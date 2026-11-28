@@ -1,0 +1,21 @@
+# Rastreabilidade: código → regra → teste
+
+| Arquivo → função | Ficha e regra | Teste que prova |
+|---|---|---|
+| `index.html` → `Caixa.pode()`, `Caixa.vis()` | caixa-omni RN-1 | `teste/caixa-omni.js` C1 |
+| `index.html` → `Caixa.conferir()` | caixa-omni RN-2, RN-3, RN-4, RN-5 | C2, C3, C4 |
+| `index.html` → `Caixa._limpar()`, `Caixa.row()`, `Inbox.feed` | caixa-omni RN-6, RN-7 | C3, C5 |
+| `index.html` → `Caixa.sugestao()`, `Caixa.opcoes()` | caixa-omni RN-8 | C5 |
+| `index.html` → `Caixa.abrir()`, `Caixa.descartar()` | caixa-omni RN-9 | C5 |
+| `index.html` → `Caixa.baixar()` | caixa-omni RN-10 | C6, C11 |
+| `index.html` → `Caixa.senhaPdf()`, `ShopImport.abrirPdf()` | caixa-omni RN-11 | C10 |
+| `index.html` → `Caixa._lerUm()` (Fundo) | caixa-omni RN-12, RN-15 | C6, C7, C8, C9, C11 |
+| `index.html` → `Caixa.ler()`, `Caixa._fila` | caixa-omni RN-13 | C12 |
+| `index.html` → `Garantias.conferir()`, `Vida.editar()` | caixa-omni RN-14 | C6, C8 |
+| `index.html` → `Caixa.marcarLido()` | caixa-omni RN-15, RN-16 | C6, C9, C11 |
+| `index.html` → bloco `Caixa` | caixa-omni RN-17 | C10 (a senha não fica no armazenamento); a lista e a fila fora do aparelho: **sem teste** |
+| `index.html` → textos `tt()` da caixa | caixa-omni CA-14, CA-15 | EN (ES: sem teste) |
+| `index.html` → `Bridge.post()` (compras, manutenção, Vida do carro) | ponte-moneytrio RN-1, RN-5 | `teste/vida-carro-omni.js`, `teste/veiculos-omni.js` |
+| `index.html` → `SaudeMT.enviar()` | ponte-moneytrio RN-4 | `teste/giro-omni.js` G13, `teste/giro-moneytrio-omni.js` G6 |
+| `index.html` → `Maint` (D-G2) | ponte-moneytrio RN-6 | `teste/garantias-omni.js` |
+| (Parte 1 e 2, a construir) | ponte-moneytrio RN-8 a RN-22 | CA-3 a CA-12: **sem teste** |
