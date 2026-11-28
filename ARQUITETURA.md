@@ -31,6 +31,7 @@ sem framework: HTML, CSS e JavaScript puros.
 | `LEIA-ME-OmniLifeONE.html` | Passo a passo para o dono do app | Sim |
 | `ARQUITETURA.md`, `CREDITOS.md` | Este briefing e as licenças de terceiros | Sim |
 | `PENDENCIAS.md` | **Lista oficial e viva de pendências** (número, descrição, origem, situação) — combinado com o dono em 04/Out/2026. A cada entrega: atualizar a situação, acrescentar o que surgiu e dizer no resumo o que fechou | Sim, a cada entrega |
+| `docs/specs/` | **Fichas de especificação** (diretriz SDD do dono, 28/Nov/2026; modelo em `rootify-one/docs/specs/sdd-solverone.md`): `README.md` (índice), uma ficha por unidade (`caixa-omni.md`…), `PERGUNTAS.md` (lacunas para o dono) e `RASTREABILIDADE.md` (código → regra → teste). Mudança de comportamento começa pela ficha da unidade; o dono dá o "pode" na ficha antes do código | Sim, a cada mudança de comportamento na unidade |
 | `ajuda-botao.png`, `ajuda-icone.png`, `assistone-hd.png` | Arte do AssistONE. O botão flutuante usa `ajuda-botao.png` direto (arquivo canônico da plataforma, igual em todos os apps); os balões e o cartão em ⚙ usam a cópia pequena embutida `AONE_IMG` | Não trocar `ajuda-botao.png` por outra arte (é padrão da plataforma) |
 
 ## Nunca
