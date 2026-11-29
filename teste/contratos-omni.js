@@ -13,6 +13,7 @@
      K2e CA-3 avisos 30/7 dias (🔔 e Agenda) · K2f CA-12 🔍 acha o arquivado · K2g RN-17 encerrar item de outra tela · K2h EN
    K3 (o leitor): K3a CA-4 modelo SUSEP no aparelho · K3b mascarar · K3c IA só se faltar, mascarada · K3d conferir e salvar ("Guardar" desmarcado)
      K3e CA-5 apólice de carro atualiza a ficha e arquiva a anterior · K3f RN-9/CA-7 botão e destino na 📬 caixa
+   K4: a ajuda (manual) e o ❓
    Uso: node teste/rodar.js */
 const { criarConferir, abrirApp, iniciar, terminar } = require('./_base');
 const { falhas, conferir } = criarConferir();
@@ -331,6 +332,13 @@ const NUM = 'AP-000-MENTIRA-77', VALOR = '1234,56';
   conferir(k3f.sug === 'contrato' && /contrato/.test(k3f.op) && k3f.bt, 'K3f. "apolice.pdf": a 📬 caixa sugere "📑 Contrato ou apólice"; a tela tem "📷 Ler apólice ou contrato" (' + JSON.stringify(k3f) + ')');
   conferir(!/contrato/.test(k3f.membro.op) && !k3f.membro.bt, 'K3f. membro: sem o destino e sem o botão');
   conferir(k3f.off.sug !== 'contrato' && !/contrato/.test(k3f.off.op), 'K3f. interruptor desligado: a caixa não oferece o destino (CA-7)');
+
+  console.log('\n— K4: ajuda');
+  const k4 = await p.evaluate(() => { const H = HELP(); const d = document.createElement('div'); d.innerHTML = Contratos.view(); return { h: !!H.contratos && H.contratos.steps.length === 4 && /Contratos/.test(H.contratos.t), bt: !!d.querySelector('[data-act="help"][data-t="contratos"]') }; });
+  conferir(k4.h && k4.bt, 'K4. a ajuda "📑 Contratos e apólices" existe e a tela tem o ❓ (' + JSON.stringify(k4) + ')');
+  await p.evaluate(() => { ACT.help({ t: 'contratos' }); }); await p.waitForTimeout(400);
+  conferir(await p.evaluate(() => /Contratos e apólices/.test((document.querySelector('dialog[open]') || {}).innerText || '')), 'K4. o ❓ abre a ajuda');
+  await p.evaluate(() => document.querySelectorAll('dialog[open] [data-x]').forEach((b) => b.click())); await p.waitForTimeout(300);
 
   /* ---------- K1g: EN ---------- */
   await p.evaluate(() => setLang('en')); await abrir();
