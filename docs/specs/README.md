@@ -10,5 +10,6 @@ Legenda: 🟢 confirmada no código · 🟡 inferida · 🔴 lacuna (vira pergun
 |---|---|---|---|---|
 | 📬 Caixa de e-mails da família (omni@) | [caixa-omni.md](caixa-omni.md) | aprovada (28/Nov/2026) | 2.29.1 | 28/Nov/2026 |
 | 💰 Ponte com o MoneyTRIO | [ponte-moneytrio.md](ponte-moneytrio.md) | aprovada; Parte 1 feita na 2.30.0, Parte 2 espera o MoneyTRIO | 2.30.0 | 28/Nov/2026 |
+| 📑 Contratos e apólices | [contratos.md](contratos.md) | proposta, esperando o "pode" | 2.30.1 | 29/Nov/2026 |
 
 Outros arquivos: [PERGUNTAS.md](PERGUNTAS.md) (lacunas para o dono) · [RASTREABILIDADE.md](RASTREABILIDADE.md) (código → regra → teste).
