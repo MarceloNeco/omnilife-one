@@ -54,7 +54,7 @@ const NUM = 'AP-000-MENTIRA-77', VALOR = '1234,56';
   /* ---------- K1b: novo seguro de vida ---------- */
   console.log('\n— K1b: novo');
   await abrir();
-  await p.evaluate(() => ACT['ctr.novo']({}));
+  await p.evaluate(() => { ACT['ctr.novo']({}); });
   await p.waitForSelector('dialog[open] [name="nome"]', { timeout: 6000 });
   await p.selectOption('dialog[open] [name="tipo"]', 'seguro_vida');
   await p.fill('dialog[open] [name="nome"]', 'Seguro de vida Exemplo');
@@ -110,10 +110,16 @@ const NUM = 'AP-000-MENTIRA-77', VALOR = '1234,56';
   console.log('\n— K1f: interruptor');
   const k1f = await p.evaluate(() => {
     const r0 = window.SolverRecursos; window.SolverRecursos = { ligado: (id) => id !== 'documentos.contratos' };
-    try { location.hash = '#/docs'; render(); const seg = !!document.querySelector('#screen [data-sub="contratos"], #screen [data-act="docs.parte"][data-p="contratos"]'); return { seg, ok: Rec.ok('docs', 'contratos'), docs: Rec.ok('docs') }; }
+    try {
+      S.route = { tab: 'docs', sub: null, arg: null }; render();
+      const seg = !!document.querySelector('#screen [data-sub="contratos"], #screen [data-act="docs.parte"][data-p="contratos"]'), lista = /Documentos da família/.test(document.querySelector('#screen').innerText);
+      S.route = { tab: 'docs', sub: 'contratos', arg: null }; render();
+      const t = document.querySelector('#screen').innerText;
+      return { seg, lista, ok: Rec.ok('docs', 'contratos'), docs: Rec.ok('docs'), off: /desligada/i.test(t) && !/Seguradora Exemplo/.test(t) };
+    }
     finally { window.SolverRecursos = r0; }
   });
-  conferir(!k1f.seg && !k1f.ok && k1f.docs, 'K1f. "documentos.contratos" desligado: a parte some e Documentos continua (' + JSON.stringify(k1f) + ')');
+  conferir(!k1f.seg && k1f.lista && !k1f.ok && k1f.docs && k1f.off, 'K1f. "documentos.contratos" desligado: a parte some, Documentos continua e o endereço #/docs/contratos diz "desligada" (' + JSON.stringify(k1f) + ')');
 
   /* ---------- K1g: EN ---------- */
   await p.evaluate(() => setLang('en')); await abrir();

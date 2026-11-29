@@ -1211,7 +1211,7 @@ const LS = {
   ponteMT: "omnilife.ponteMT.v1",
   petFotoApagar: "omnilife.petFotos.apagar"
 };
-const COLS = ["people","health","items","shop","requests","purchases","prices","events","routine","tasks","contacts","places","spots","school","things","maint","vault","guides","docs","files","settings","msgs","reminders","checkins","expects","coexp","comsg"];
+const COLS = ["people","health","items","shop","requests","purchases","prices","events","routine","tasks","contacts","places","spots","school","things","maint","vault","guides","docs","files","settings","msgs","reminders","checkins","expects","coexp","comsg","contratos"];
 const LIBS = {
   tesseract: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js",   /* versão exata (a mesma do diretrizes.js), D-G10 */
   tf: "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js",
@@ -1784,14 +1784,14 @@ const Rec = {
     "agenda/escola": "agenda.escola", "agenda/tasks": "agenda.tarefas", "agenda/reminders": "agenda.lembretes", "agenda/routine": "agenda.rotina", "agenda/load": "agenda.delegometro", "agenda/handover": "agenda.assume-casa",
     "security/": "seguranca.cheguei", "security/cheguei": "seguranca.cheguei", "security/vigia": "seguranca.vigilante", "security/alertas": "seguranca.alertas",
     "house/": "casa.onde-esta", "house/where": "casa.onde-esta", "house/maint": "casa.manutencao", "house/vault": "casa.senhas", "house/guides": "casa.guias",
-    "cars/vida": "veiculos.vida" },
+    "cars/vida": "veiculos.vida", "docs/contratos": "documentos.contratos" },
   /* ações: nome exato, senão o começo antes do ponto */
   ACT: { sos: "sos", "sos.pdf": "sos", "search.open": "busca", "app.share": "compartilhar", "app.others": "outros-apps", "ev.nav": "agenda deslocamento", "rt": "deslocamento", "wx": "clima",
     "shop.voice": "compras voz", "where.voice": "casa casa.onde-esta voz", "voice.ai": "voz", "msg": "inbox", "inbox": "inbox", "shop": "compras", "pantry": "compras compras.despensa", "req": "compras compras.pedidos",
     "scan": "compras compras.foto", "stores": "compras compras.onde-comprar", "ev": "agenda", "cal": "agenda", "school": "agenda agenda.escola", "task": "agenda agenda.tarefas", "rem": "agenda agenda.lembretes",
     "load": "agenda agenda.delegometro", "ho": "agenda agenda.assume-casa", "ct": "contatos", "health": "saude", "chk": "seguranca seguranca.cheguei", "vigia": "seguranca seguranca.vigilante",
     "ah": "seguranca seguranca.alertas", "mc": "seguranca seguranca.alertas", "where": "casa casa.onde-esta", "mt": "casa casa.manutencao", "cofre": "casa casa.senhas", "vault": "casa casa.senhas",
-    "guide": "casa casa.guias", "car": "veiculos casa.veiculos", "vida": "veiculos casa.veiculos veiculos.vida", "pet": "pets", "gar": "casa.garantias", "doc": "documentos", "fb": "feedback" },
+    "guide": "casa casa.guias", "car": "veiculos casa.veiculos", "vida": "veiculos casa.veiculos veiculos.vida", "pet": "pets", "gar": "casa.garantias", "doc": "documentos", "ctr": "documentos documentos.contratos", "fb": "feedback" },
   /* ajuda (busca 🔎) de uma função desligada também some */
   AJUDA: { rotas: ["agenda", "deslocamento"], clima: ["clima"], escola: ["agenda", "agenda.escola"], veiculos: ["veiculos", "casa.veiculos"], pets: ["pets"], garantias: ["casa.garantias"], assistone: ["assistone"], inbox: ["inbox"], familia: ["familia"], "familia-seguranca": ["familia"], "chave-seguranca": ["casa", "casa.senhas"],
     cheguei: ["seguranca", "seguranca.cheguei"], vigia: ["seguranca", "seguranca.vigilante"], alertas: ["seguranca", "seguranca.alertas"], "alertas-telegram": ["seguranca", "seguranca.alertas"], "alertas-whatsapp": ["seguranca", "seguranca.alertas"] },
@@ -15453,14 +15453,173 @@ const Docs = {
     if (r) await DB.put("docs", r);
   }
 };
+/* =====================================================================
+   2.31.0 — 📑 Contratos e apólices (ficha docs/specs/contratos.md, aprovada pelo dono em 29/Nov/2026)
+   Fica DENTRO de Documentos (parte "📑 Contratos", rota #/docs/contratos), sem item novo no ☰ (RN-13).
+   Junta o que já mora em outras telas, SEM copiar (RN-1): o seguro de cada carro (Cars), o plano de saúde de cada pessoa (Saúde)
+   e as garantias estendidas (Equipamentos). Os contratos próprios ficam na coleção "contratos" (na nuvem, a família toda vê:
+   tipo, nome, empresa, pessoas, vigência, renova, telefones, observação, estado). Número, valores, coberturas e corretor ficam
+   trancados num item das Senhas da casa ("cv_" + id, restrito): só chefe e responsável veem, como a placa do carro (RN-3, RN-11).
+   Só chefe e responsável cadastram e editam (RN-11). Edição livre de tudo (RN-18).
+   ===================================================================== */
+const CT_TIPOS = () => [
+  ["seguro_vida", "🛡", tt("Seguro de vida", "Life insurance", "Seguro de vida")],
+  ["seguro_casa", "🏠", tt("Seguro da casa", "Home insurance", "Seguro del hogar")],
+  ["seguro_outro", "🛡", tt("Outro seguro", "Other insurance", "Otro seguro")],
+  ["plano_saude", "🏥", tt("Plano de saúde", "Health plan", "Plan de salud")],
+  ["aluguel", "🔑", tt("Aluguel", "Rental", "Alquiler")],
+  ["servico", "🧰", tt("Serviço", "Service", "Servicio")],
+  ["compra", "🛒", tt("Compra", "Purchase", "Compra")],
+  ["financiamento", "🏦", tt("Financiamento", "Financing", "Financiación")],
+  ["outro", "📄", tt("Outro contrato", "Other contract", "Otro contrato")]
+];
+const CT_SEC = ["number", "valor", "parcelas", "coberturas", "corretorNome", "corretorTel", "corretorEmail"];
+const Contratos = {
+  pode() { return isGuardian() && !isChild(); },
+  /* RN-13: "🗂️ Documentos | 📑 Contratos" no topo de Documentos; com o interruptor desligado, nada (RN-12) */
+  seg(at) {
+    if (!Rec.ok("docs", "contratos")) return "";
+    return '<div class="seg">' + [["", "🗂️ " + tt("Documentos", "Documents", "Documentos")], ["contratos", "📑 " + tt("Contratos", "Contracts", "Contratos")]].map((s) => '<button class="' + (at === s[0] ? "active" : "") + '" data-act="go" data-tab="docs" data-sub="' + s[0] + '">' + s[1] + "</button>").join("") + "</div>";
+  },
+  tipo(id) { const x = CT_TIPOS().find((t) => t[0] === id) || CT_TIPOS()[CT_TIPOS().length - 1]; return { ic: x[1], t: x[2] }; },
+  grupo(tipo) { return /^seguro/.test(tipo) ? "seguro" : tipo === "plano_saude" ? "plano" : "contrato"; },
+  proprios() { return DB.all("contratos").filter(canSee); },
+  /* RN-1: o que mora em outras telas, só lido */
+  deFora() {
+    const out = [];
+    Cars.list().forEach((c) => { const s = c.seguro || {}; if (s.seguradora || s.fim) out.push({ fonte: "carro", id: c.id, ic: "🚗", nome: tt("Seguro do carro", "Car insurance", "Seguro del coche") + " — " + (c.name || ""), empresa: s.seguradora || "", fim: s.fim || "", grupo: "seguro" }); });
+    People.list().forEach((p) => { const h = DB.get("health", p.id), pl = (h && h.plan) || {}; if (pl.operator || pl.valid) out.push({ fonte: "saude", id: p.id, ic: "🏥", nome: tt("Plano de saúde", "Health plan", "Plan de salud") + " — " + People.name(p.id), empresa: pl.operator || "", fim: pl.valid || "", grupo: "plano" }); });
+    DB.all("things").filter(canSee).forEach((t) => {
+      const e = t.garantia && t.garantia.estendida;
+      if (e && e.tem === "sim" && e.cancelada !== true && (e.fim || e.seguradora)) out.push({ fonte: "garantia", id: t.id, ic: "🧾", nome: tt("Garantia estendida", "Extended warranty", "Garantía extendida") + " — " + (t.name || ""), empresa: typeof e.seguradora === "string" ? e.seguradora : "", fim: e.fim || "", grupo: "garantia" });
+    });
+    return out;
+  },
+  ativos() { return this.proprios().filter((c) => (c.estado || "ativo") === "ativo").map((c) => ({ fonte: "contrato", id: c.id, ic: this.tipo(c.tipo).ic, nome: c.nome || this.tipo(c.tipo).t, empresa: c.empresa || "", fim: c.fim || "", grupo: this.grupo(c.tipo) })); },
+  todos() { return this.deFora().concat(this.ativos()); },
+  /* "vale até …" / "venceu …", com "em N dias" quando faltam até 60 */
+  vigTxt(fim) {
+    if (!fim) return "";
+    const n = diffDays(today(), fim);
+    if (n < 0) return tt("venceu em ", "expired on ", "venció el ") + fmtDate(fim);
+    return tt("vale até ", "valid until ", "vale hasta ") + fmtDate(fim) + (n <= 60 ? " · " + (n === 0 ? tt("vence hoje", "expires today", "vence hoy") : tt("em " + n + " dias", "in " + n + " days", "en " + n + " días")) : "");
+  },
+  linha(x) {
+    return '<div class="li click" data-act="ctr.ir" data-fonte="' + x.fonte + '" data-id="' + esc(x.id) + '"><div class="ico">' + x.ic + '</div><div class="main"><div class="t">' + esc(x.nome) + '</div><div class="s">' +
+      esc([x.empresa, this.vigTxt(x.fim)].filter(Boolean).join(" · ")) + "</div></div></div>";
+  },
+  view() {
+    const L = this.todos(), hj = today();
+    let h = this.seg("contratos") + '<div class="pagehead"><div><h1>📑 ' + tt("Contratos e apólices", "Contracts & policies", "Contratos y pólizas") + '</h1><div class="sub">' +
+      tt("Seguros, planos de saúde, garantias estendidas e contratos da família: até quando vale, o que cobre e para quem ligar.", "The family's insurance, health plans, extended warranties and contracts: how long they last, what they cover and who to call.", "Seguros, planes de salud, garantías extendidas y contratos de la familia: hasta cuándo valen, qué cubren y a quién llamar.") + "</div></div>" +
+      (this.pode() ? '<button class="btn" data-act="ctr.novo">＋ ' + tt("Novo", "New", "Nuevo") + "</button>" : "") + "</div>";
+    const logo = L.filter((x) => x.fim && diffDays(hj, x.fim) <= 60).sort((a, b) => a.fim.localeCompare(b.fim));
+    if (logo.length) h += '<div class="card warnc"><h3>⏳ ' + tt("Vencem logo", "Expiring soon", "Vencen pronto") + '</h3><div class="list">' + logo.map((x) => this.linha(x)).join("") + "</div></div>";
+    if (!L.length) return h + '<div class="card"><div class="empty"><div class="e">📑</div>' + tt("Nenhum contrato ainda. Toque em ＋ Novo, ou cadastre o seguro do carro, o plano de saúde e as garantias: eles aparecem aqui sozinhos.", "No contracts yet. Tap ＋ New, or add the car insurance, the health plan and warranties: they show up here on their own.", "Ningún contrato aún. Toca ＋ Nuevo, o registra el seguro del coche, el plan de salud y las garantías: aparecen aquí solos.") + "</div></div>";
+    [["seguro", "🛡", tt("Seguros", "Insurance", "Seguros")], ["plano", "🏥", tt("Planos de saúde", "Health plans", "Planes de salud")], ["garantia", "🧾", tt("Garantias estendidas", "Extended warranties", "Garantías extendidas")], ["contrato", "📄", tt("Contratos", "Contracts", "Contratos")]].forEach(([g, ic, nome]) => {
+      const xs = L.filter((x) => x.grupo === g).sort((a, b) => String(a.nome).localeCompare(b.nome));
+      if (xs.length) h += '<div class="card"><h3>' + ic + " " + nome + '</h3><div class="list">' + xs.map((x) => this.linha(x)).join("") + "</div></div>";
+    });
+    return h;
+  },
+  /* o item trancado: null = nada guardado; { _falta: true } = guardado, mas não está aqui ou não abre */
+  async segredo(c) {
+    if (!c || !c.id || !S.vaultKey) return null;
+    const v = DB.col("vault").get("cv_" + c.id);
+    if (!v || !v.enc) return c.vaultId ? { _falta: true } : null;
+    try { return await Vault.decObj(v.enc); } catch (e) { return { _falta: true }; }
+  },
+  /* como o Garantias.guardarSegredo: id fixo ("cv_" + id), nada mudou = não regrava, nunca no meio da troca da chave */
+  async guardarSegredo(c, sec) {
+    const vid = "cv_" + c.id, v = DB.col("vault").get(vid);
+    if (!v && c.vaultId) return vid;
+    let o = {}; if (v) { try { o = await Vault.decObj(v.enc); } catch (e) { return vid; } }
+    const limpo = {}; CT_SEC.forEach((k) => (limpo[k] = String(sec && sec[k] != null ? sec[k] : "").trim()));
+    if (!v && !CT_SEC.some((k) => limpo[k])) return "";
+    const f1 = Cars.fones(c.telefones).find((f) => !/whats/i.test(f.r));
+    const payload = Object.assign({}, o, limpo, { kind: "seguro", title: String(c.nome || "") + " — " + tt("números do contrato", "contract numbers", "números del contrato"), company: c.empresa || "", valid: c.fim || "", phone: f1 ? f1.n : (o.phone || ""), contratoDe: c.id });
+    if (v && Object.keys(payload).every((k) => payload[k] === o[k])) return vid;
+    const pm = Cofre.podeMudar(); if (!pm.ok) throw new Error(pm.texto);
+    await DB.put("vault", Object.assign({}, v || {}, { id: vid, kind: "seguro", enc: await Vault.encObj(payload), files: (v && v.files) || [], vis: "restrito" }), true);
+    return vid;
+  },
+  async editar(base) {
+    if (!this.pode()) return toast(tt("Só um chefe ou responsável da família cadastra contratos.", "Only a family head or guardian adds contracts.", "Solo un jefe o responsable de la familia registra contratos."));
+    const aberto = !!S.vaultKey, sec = base && aberto ? await this.segredo(base) : null;
+    const fields = [
+      { k: "tipo", label: tt("Tipo", "Type", "Tipo"), type: "select", opts: CT_TIPOS().map((t) => [t[0], t[1] + " " + t[2]]) },
+      { k: "nome", label: tt("Nome", "Name", "Nombre"), req: true, ph: tt("Ex.: Seguro de vida da Ana", "e.g. Ana's life insurance", "Ej.: Seguro de vida de Ana") },
+      { k: "empresa", label: tt("Empresa (seguradora, operadora, imobiliária…)", "Company (insurer, provider, agency…)", "Empresa (aseguradora, operadora, inmobiliaria…)") },
+      { k: "pessoas", label: tt("De quem é ou quem cobre", "Whose it is or who it covers", "De quién es o a quién cubre"), type: "members" },
+      { k: "inicio", label: tt("Vale de", "Valid from", "Vale desde"), type: "date" }, { k: "fim", label: tt("até (vence em)", "until (expires on)", "hasta (vence el)"), type: "date" },
+      { k: "renova", label: tt("Renova sozinho?", "Renews on its own?", "¿Se renueva solo?"), type: "select", opts: [["naosei", tt("Não sei", "Don't know", "No sé")], ["sim", tt("Sim", "Yes", "Sí")], ["nao", tt("Não", "No", "No")]] },
+      { k: "telefones", label: tt("Telefones de atendimento e assistência (um por linha, assim: Nome: número)", "Service and assistance phones (one per line, like this: Name: number)", "Teléfonos de atención y asistencia (uno por línea, así: Nombre: número)"), type: "textarea", rows: 3 },
+      { k: "obs", label: tt("Observações", "Notes", "Notas"), type: "textarea", rows: 2 }
+    ];
+    if (aberto && !(sec && sec._falta)) fields.push({ type: "note", html: "🔒 " + tt("Daqui para baixo fica trancado nas Senhas da casa: só chefe e responsável veem.", "From here down it stays locked in Home passwords: only heads and guardians see it.", "De aquí hacia abajo queda bajo llave en las Contraseñas de casa: solo jefes y responsables lo ven.") },
+      { k: "_sec.number", label: tt("Número da apólice ou do contrato", "Policy or contract number", "Número de la póliza o del contrato") },
+      { k: "_sec.valor", label: tt("Valor (R$) — prêmio, mensalidade ou total", "Amount (R$) — premium, monthly fee or total", "Importe (R$) — prima, cuota o total") }, { k: "_sec.parcelas", label: tt("Parcelas (se tiver)", "Installments (if any)", "Cuotas (si hay)") },
+      { k: "_sec.coberturas", label: tt("O que cobre (uma coisa por linha)", "What it covers (one per line)", "Qué cubre (una cosa por línea)"), type: "textarea", rows: 3 },
+      { k: "_sec.corretorNome", label: tt("Corretor", "Broker", "Corredor") }, { k: "_sec.corretorTel", label: tt("Telefone do corretor", "Broker's phone", "Teléfono del corredor"), type: "tel" }, { k: "_sec.corretorEmail", label: tt("E-mail do corretor", "Broker's e-mail", "Correo del corredor") });
+    else fields.push({ type: "note", html: "🔒 " + (sec && sec._falta ? tt("O número, os valores, as coberturas e o corretor estão nas Senhas da casa, mas ainda não chegaram a este aparelho.", "The number, amounts, coverage and broker are in Home passwords but haven't reached this device yet.", "El número, los importes, las coberturas y el corredor están en las Contraseñas de casa, pero aún no llegaron a este dispositivo.") : tt("Para guardar o número, os valores, as coberturas e o corretor, abra as Senhas da casa.", "To save the number, amounts, coverage and broker, open Home passwords.", "Para guardar el número, los importes, las coberturas y el corredor, abre las Contraseñas de casa.")) });
+    const values = Object.assign({ tipo: "seguro_vida", renova: "naosei" }, base ? JSON.parse(JSON.stringify(base)) : {}, { _sec: sec && !sec._falta ? sec : {} });
+    const r = await formModal({ title: "📑 " + (base ? esc(base.nome || "") : tt("Novo contrato ou apólice", "New contract or policy", "Nuevo contrato o póliza")), fields, values, okText: "💾 " + tt("Salvar", "Save", "Guardar") });
+    if (!r) return null;
+    const txt = (x, n) => String(x == null ? "" : x).trim().slice(0, n);
+    const dt = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : "");
+    const rec = Object.assign({}, base || {}, { tipo: CT_TIPOS().some((t) => t[0] === r.tipo) ? r.tipo : "outro", nome: txt(r.nome, 120), empresa: txt(r.empresa, 120), pessoas: Array.isArray(r.pessoas) ? r.pessoas : r.pessoas ? [r.pessoas] : [],
+      inicio: dt(r.inicio), fim: dt(r.fim), renova: ["sim", "nao", "naosei"].includes(r.renova) ? r.renova : "naosei", telefones: txt(r.telefones, 2000), obs: txt(r.obs, 2000),
+      estado: (base && base.estado) || "ativo", vis: "familia" });
+    delete rec._sec;
+    if (!base) rec.hist = [{ em: new Date().toISOString(), por: S.meId, acao: "criou" }];
+    const salvo = await DB.put("contratos", rec);
+    if (!salvo) return null;
+    if (aberto && r._sec && !(sec && sec._falta)) {
+      try { const vid = await this.guardarSegredo(salvo, r._sec); if (vid && salvo.vaultId !== vid) await DB.put("contratos", Object.assign({}, DB.get("contratos", salvo.id), { vaultId: vid })); }
+      catch (e) { toast(tt("Salvo, mas não consegui trancar o número e os valores agora: ", "Saved, but couldn't lock the number and amounts now: ", "Guardado, pero no pude guardar bajo llave el número y los importes ahora: ") + ((e && e.message) || e), 6000); }
+    }
+    toast("✓ " + tt("Salvo em Contratos.", "Saved in Contracts.", "Guardado en Contratos."));
+    if (S.route.tab === "docs") render();
+    return DB.get("contratos", salvo.id);
+  },
+  /* a ficha: a família toda vê o básico; coberturas, corretor, número e valores só chefe e responsável (RN-11) */
+  async ver(id) {
+    const c = DB.get("contratos", id); if (!c || !canSee(c)) return toast(tt("Contrato não encontrado.", "Contract not found.", "Contrato no encontrado."));
+    const ty = this.tipo(c.tipo), fones = Cars.fones(c.telefones);
+    const lin = (k, v) => (v ? '<div class="small" style="margin:4px 0"><span class="muted">' + k + ":</span> " + esc(v) + "</div>" : "");
+    let b = lin(tt("Tipo", "Type", "Tipo"), ty.t) + lin(tt("Empresa", "Company", "Empresa"), c.empresa) + lin(tt("Vigência", "Valid", "Vigencia"), [c.inicio ? fmtDate(c.inicio) : "", c.fim ? fmtDate(c.fim) : ""].filter(Boolean).join(" → ")) +
+      lin(tt("Renova sozinho", "Renews on its own", "Se renueva solo"), { sim: tt("sim", "yes", "sí"), nao: tt("não", "no", "no") }[c.renova] || "") + lin(tt("De quem é", "Whose", "De quién"), (c.pessoas || []).map((p) => People.name(p)).filter(Boolean).join(", ")) +
+      (fones.length ? '<div class="list" style="margin-top:6px">' + fones.map((f) => Cars.foneRow(f)).join("") + "</div>" : "") + lin(tt("Observações", "Notes", "Notas"), c.obs);
+    if (this.pode()) {
+      const s = await this.segredo(c);
+      if (s && !s._falta) {
+        const cob = String(s.coberturas || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+        b += '<div class="sep"></div><h4>🔒 ' + tt("Só para chefe e responsável", "Heads and guardians only", "Solo para jefes y responsables") + "</h4>" + lin(tt("Número", "Number", "Número"), s.number) + lin(tt("Valor", "Amount", "Importe"), s.valor) + lin(tt("Parcelas", "Installments", "Cuotas"), s.parcelas) +
+          (cob.length ? '<div class="small" style="margin:4px 0"><span class="muted">' + tt("Cobre", "Covers", "Cubre") + ":</span><ul>" + cob.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" : "") +
+          lin(tt("Corretor", "Broker", "Corredor"), [s.corretorNome, s.corretorTel, s.corretorEmail].filter(Boolean).join(" · "));
+      } else if (!S.vaultKey) b += '<p class="small muted">🔒 ' + tt("Abra as Senhas da casa para ver o número, os valores, as coberturas e o corretor.", "Open Home passwords to see the number, amounts, coverage and broker.", "Abre las Contraseñas de casa para ver el número, los importes, las coberturas y el corredor.") + "</p>";
+    }
+    modal({ title: ty.ic + " " + esc(c.nome || ty.t), body: b, foot: (this.pode() ? '<button class="btn ghost" data-act="ctr.editar" data-id="' + esc(c.id) + '">✏️ ' + tt("Editar", "Edit", "Editar") + "</button>" : "") + '<button class="btn" data-x>OK</button>' });
+  }
+};
+ACT["ctr.novo"] = () => Contratos.editar(null);
+ACT["ctr.ver"] = (d) => Contratos.ver(d.id);
+ACT["ctr.editar"] = (d) => { closeModals(); const c = DB.get("contratos", d.id); if (c) Contratos.editar(c); };
+ACT["ctr.ir"] = (d) => {
+  if (d.fonte === "carro") return go("cars", "ficha", d.id);
+  if (d.fonte === "saude") return go("health");
+  if (d.fonte === "garantia") return go("garantias", "ficha", d.id);
+  return Contratos.ver(d.id);
+};
 SCREENS.docs = {
   render(sub) {
+    if (sub === "contratos") return Contratos.view(); /* desligada (RN-12): o render() troca pelo aviso "Função desligada" */
     if (sub && DB.get("docs", sub)) { const d = DB.get("docs", sub); setTimeout(() => { history.replaceState(null, "", "#/docs"); S.route.sub = null; Docs.edit(JSON.parse(JSON.stringify(d))); }, 60); }
     const q = norm(S.docQ || ""), fp = S.docP || "", ft = S.docT || "";
     const all = DB.all("docs");
     const list = all.filter((d) => (!fp || d.owner === fp) && (!ft || d.type === ft) && (!q || norm([d.title, d.number, d.issuer, (d.tags || []).join(" "), People.name(d.owner), docType(d.type).t].join(" ")).includes(q)));
     const exp = all.filter((d) => d.expires && diffDays(today(), d.expires) <= 60).sort((a, b) => a.expires.localeCompare(b.expires));
-    let h = '<div class="pagehead"><div><h1>🗂️ ' + tt("Documentos da família", "Family documents") + '</h1><div class="sub">' + tt("RG, CPF, passaportes, certidões, vacinas, exames — com foto, validade e onde o original está guardado", "IDs, passports, certificates, vaccines, exams — with photo, expiry and where the original is kept") + "</div></div>" + (!isChild() ? '<div class="row"><button class="btn ghost" data-act="doc.batch">📚 ' + tt("Vários de uma vez", "Many at once") + '</button><button class="btn" data-act="doc.new">＋ ' + tt("Documento", "Document") + "</button></div>" : "") + "</div>";
+    let h = Contratos.seg("") + '<div class="pagehead"><div><h1>🗂️ ' + tt("Documentos da família", "Family documents") + '</h1><div class="sub">' + tt("RG, CPF, passaportes, certidões, vacinas, exames — com foto, validade e onde o original está guardado", "IDs, passports, certificates, vaccines, exams — with photo, expiry and where the original is kept") + "</div></div>" + (!isChild() ? '<div class="row"><button class="btn ghost" data-act="doc.batch">📚 ' + tt("Vários de uma vez", "Many at once") + '</button><button class="btn" data-act="doc.new">＋ ' + tt("Documento", "Document") + "</button></div>" : "") + "</div>";
     if (exp.length) h += '<div class="card warnc tight"><b>⏳ ' + tt("Vencendo ou vencidos", "Expiring or expired") + "</b>" + exp.map((d) => { const n = diffDays(today(), d.expires); return '<div class="small" style="margin-top:4px">' + docType(d.type).ic + " " + esc(d.title) + " — " + (n < 0 ? '<b style="color:var(--bad)">' + tt("vencido em ", "expired on ") + fmtDate(d.expires) + "</b>" : tt("vence ", "expires ") + fmtDate(d.expires) + " (" + relDay(d.expires) + ")") + "</div>"; }).join("") + "</div>";
     h += '<div class="card tight"><div class="searchbox"><span class="lead">🔎</span><input type="search" id="docq" value="' + esc(S.docQ || "") + '" placeholder="' + tt("Buscar documento, número…", "Search document, number…") + '"></div><div class="chips" style="margin-top:8px"><span class="chip ' + (!fp ? "on" : "") + '" data-act="doc.p" data-v="">' + tt("Todos", "Everyone") + "</span>" + People.list().filter((p) => all.some((d) => d.owner === p.id)).map((p) => '<span class="chip ' + (fp === p.id ? "on" : "") + '" data-act="doc.p" data-v="' + p.id + '">' + People.emoji(p) + " " + esc(p.nick || p.name) + "</span>").join("") + '</div><div class="chips" style="margin-top:6px">' + DOC_TYPES().filter((t) => all.some((d) => d.type === t[0])).map((t) => '<span class="chip ' + (ft === t[0] ? "on" : "") + '" data-act="doc.t" data-v="' + (ft === t[0] ? "" : t[0]) + '">' + t[1] + " " + esc(t[2]) + "</span>").join("") + "</div></div>";
     if (!list.length) return h + '<div class="card"><div class="empty"><div class="e">🗂️</div>' + tt("Nenhum documento. Fotografe frente e verso e o app lê número e validade.", "No documents. Photograph front and back and the app reads number and expiry.") + "</div></div>";

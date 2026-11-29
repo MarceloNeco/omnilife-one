@@ -372,6 +372,17 @@
    }
   },
   {
+   "id": "documentos.contratos",
+   "nome": {
+    "pt": "📑 Contratos e apólices (seguros, planos de saúde, garantias estendidas e contratos da família)",
+    "en": "📑 Contracts & policies (the family's insurance, health plans, extended warranties and contracts)"
+   },
+   "onde": {
+    "pt": "Dentro de 🗂️ Documentos, na parte \"📑 Contratos\" (sem item novo no ☰): junta, sem copiar, o seguro de cada carro, o plano de saúde de cada pessoa e as garantias estendidas, mais os contratos cadastrados ali (seguro de vida, da casa, aluguel, serviço, compra, financiamento), com \"Vencem logo\" no topo. A família toda vê nome, empresa, vigência e telefones; só chefe e responsável cadastram, editam e veem o número, os valores, as coberturas e o corretor, que ficam trancados nas Senhas da casa; nada vai ao MoneyTRIO. Desligado: a parte some de Documentos; pelo endereço aparece \"Função desligada por enquanto\".",
+    "en": "Inside 🗂️ Documents, in the \"📑 Contracts\" part (no new ☰ item): brings together, without copying, each car's insurance, each person's health plan and the extended warranties, plus the contracts added there (life and home insurance, rental, service, purchase, financing), with \"Expiring soon\" at the top. The whole family sees name, company, validity and phones; only heads and guardians add, edit and see the number, amounts, coverage and broker, which stay locked in Home passwords; nothing goes to MoneyTRIO. Off: the part disappears from Documents; opening it by address shows \"Feature turned off for now\"."
+   }
+  },
+  {
    "id": "familia",
    "nome": {
     "pt": "👨‍👩‍👧 Família (pessoas, papéis, aparelhos)",

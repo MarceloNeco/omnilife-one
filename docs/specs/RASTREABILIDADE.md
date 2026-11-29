@@ -26,3 +26,11 @@
 | `index.html` → `Giro.marcarPonte()`, `Giro.regastar()` | ponte-moneytrio RN-31 | P12 |
 | `index.html` → `PonteMT.antigos()`, `SetViews.integr()` | ponte-moneytrio RN-16, RN-17 | P13 |
 | (Parte 2, a construir) | ponte-moneytrio RN-18 a RN-22, RN-29, RN-30 | CA-8 a CA-12: **sem teste** |
+| `index.html` → `Contratos.deFora()`, `Contratos.todos()`, `ACT["ctr.ir"]` | contratos RN-1 | `teste/contratos-omni.js` K1a |
+| `index.html` → `Contratos.editar()`, `CT_TIPOS` | contratos RN-2, RN-18 | K1b, K1d |
+| `index.html` → `Contratos.segredo()`, `Contratos.guardarSegredo()` (`"cv_" + id`) | contratos RN-3 | K1b, K1d |
+| `index.html` → `Contratos.pode()`, `Contratos.ver()` | contratos RN-11 | K1c |
+| `index.html` → `Contratos.seg()`, `SCREENS.docs` (`#/docs/contratos`) | contratos RN-13 | K1e |
+| `index.html` → `Rec.SUB["docs/contratos"]`, `Rec.ACT.ctr`; `recursos-do-app.json` "documentos.contratos" | contratos RN-12 | K1f |
+| `index.html` → `Contratos.view()` ("Vencem logo", 60 dias) | contratos seção 4 | K1a |
+| (K2 a K4, a construir) | contratos RN-4 a RN-10, RN-14 a RN-17, RN-19 | **sem teste** |
