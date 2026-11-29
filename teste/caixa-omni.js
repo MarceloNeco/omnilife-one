@@ -18,6 +18,7 @@
      C10b–d (2.30.1) os dados da família para abrir arquivos com senha tentados antes de perguntar; sem acerto, pergunta; ⚙
      C11 o servidor não acha o arquivo (404) ou falha ao marcar: avisa, não marca, nada quebra
      C12 a fila (2.29.1): um e-mail lido por vez; o segundo entra na fila e começa sozinho quando o primeiro termina
+     C13 📑 contrato ou apólice (2.31.0): sugere o destino, lê, confere com "Guardar" desmarcado, salva e marca como lido
    Só valores de mentira. Uso: node teste/rodar.js */
 const { criarConferir, abrirApp, iniciar, terminar } = require('./_base');
 const { falhas, conferir } = criarConferir();
@@ -166,7 +167,7 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   const j1 = await p.evaluate(() => ({ txt: document.querySelector('dialog[open]').innerText, fora: !!document.querySelector('dialog[open] [data-cxfora]') }));
   conferir(!/\.txt/.test(j1.txt) && /nota-geladeira\.pdf/.test(j1.txt) && j1.fora, 'C5. a janela lista os anexos (o resumo .txt não) e tem "🚫 Não é para o OmniLife"');
   conferir(/24 horas/.test(j1.txt) && /Guardar/.test(j1.txt), 'C5. explica que fica só o que for lido (o arquivo só com "Guardar") e que o servidor apaga em 24 horas');
-  conferir((await dests()).join(' ') === 'd1=equip:equip/carro/fora', 'C5. PDF de nota: sugere 🧾 equipamento (' + (await dests()).join(' ') + ')');
+  conferir((await dests()).join(' ') === 'd1=equip:equip/carro/contrato/fora', 'C5. PDF de nota: sugere 🧾 equipamento (' + (await dests()).join(' ') + ')');
   await p.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.querySelector('[data-x]') && d.querySelector('[data-x]').click())); await p.waitForTimeout(300);
   await janela(U(2)); conferir((await dests()).join(' ').startsWith('d1=carro'), 'C5. papel da oficina com carro cadastrado: sugere 🚗 carro (' + (await dests()).join(' ') + ')');
   await p.evaluate(() => document.querySelector('dialog[open] [data-x]').click()); await p.waitForTimeout(300);
@@ -354,6 +355,26 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   const s12c = await p.evaluate((ids) => ({ lendo: Caixa._lendo, fila: Caixa._fila.length, naLista: ids.every((id) => Caixa.lista.some((m) => m.id === id)) }), [A12, B12]);
   conferir(!s12c.lendo && s12c.fila === 0 && s12c.naLista, 'C12. no fim a fila esvazia; os dois cancelados continuam na Inbox (' + JSON.stringify(s12c) + ')');
   await p.evaluate(() => { Garantias._lerUm = window.__lerUm0; });
+
+  /* ---------- C13: 📑 contrato ou apólice (2.31.0, ficha contratos RN-9, CA-6) ---------- */
+  console.log('\n— C13: 📑 contrato ou apólice');
+  const A13 = 'aaaaaaaa-0000-4000-8000-000000000020';
+  const VIDA13 = ['VIDA EXEMPLO SEGUROS S.A.', 'SEGURO DE VIDA INDIVIDUAL', 'Apólice nº 7700.12.345678', 'Vigência: 01/02/2026 a 01/02/2027', 'Coberturas', 'Morte: R$ 200.000,00', 'Central de atendimento: 0800 555 1234'].join('\n');
+  await p.evaluate((m) => window.__cx.msgs.push(m), { id: A13, received_at: '2026-11-28T12:20:00Z', address: 'omni@solverone.com.br', via: 'email', status: 'stored', read_at: null, details: det('Sua apólice do seguro de vida', [{ n: 1, name: 'apolice.pdf', type: 'application/pdf', size: 30 }]) });
+  ARQ[A13 + '/1'] = { b: PDF('apolice de mentira'), t: 'application/pdf' };
+  await p.evaluate(async (t) => { window.__pdfTexto = t; await Caixa.conferir(true); }, VIDA13);
+  await zerar();
+  await janela(A13);
+  conferir((await dests()).join(' ').startsWith('d1=contrato'), 'C13. "apolice.pdf": sugere 📑 Contrato ou apólice (' + (await dests()).join(' ') + ')');
+  const antes13 = await p.evaluate(() => DB.raw('contratos').length);
+  await p.click('dialog[open] [data-cxler]');
+  const conf13 = await p.waitForSelector('dialog[open] [name="nome"]', { timeout: 12000 }).then(() => true, () => false);
+  const c13 = conf13 ? await p.evaluate(() => { const q = (n) => document.querySelector('dialog[open] [name="' + n + '"]'); return { empresa: q('empresa').value, fim: q('fim').value, guardar: q('_guardar') ? q('_guardar').checked : null }; }) : {};
+  conferir(conf13 && c13.empresa === 'VIDA EXEMPLO SEGUROS S.A.' && c13.fim === '2027-02-01' && c13.guardar === false, 'C13. lê e abre a conferência preenchida, com "Guardar" desmarcado (' + JSON.stringify(c13) + ')');
+  conferir(await p.evaluate((a) => DB.raw('contratos').length === a.n && !window.__cx.msgs.find((m) => m.id === a.id).read_at, { n: antes13, id: A13 }), 'C13. antes do Salvar nada é gravado e o e-mail não é marcado como lido');
+  if (conf13) { await p.click('dialog[open] [data-ok]'); await p.waitForTimeout(900); }
+  const s13 = await p.evaluate((id) => ({ c: DB.raw('contratos').find((x) => x.empresa === 'VIDA EXEMPLO SEGUROS S.A.'), lido: !!window.__cx.msgs.find((m) => m.id === id).read_at }), A13);
+  conferir(!!s13.c && s13.c.tipo === 'seguro_vida' && !(s13.c.files || []).length && s13.lido, 'C13. salvou o contrato (sem o arquivo) e marcou o e-mail como lido');
 
   /* ---------- EN ---------- */
   console.log('\n— EN');

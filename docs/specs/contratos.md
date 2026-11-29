@@ -1,8 +1,8 @@
 # Ficha: 📑 Contratos e apólices
 
-App: OmniLifeONE · Unidade: `contratos` · Versão base: 2.30.1 (29/Nov/2026) · Estado: aprovada pelo dono (29/Nov/2026), com os acréscimos dele (estado, encerrar, arquivados, edição livre)
-Arquivos (a construir): `index.html` (bloco `Contratos`; reaproveita `Cars` (seguro do carro), `Saude`/`health` (plano), `Garantias`
-(estendida), `Caixa` (📬), `ShopImport.pdf`/`OCR`, `Alerts`, `Agenda`, `Vault` (Senhas da casa)) · Testes (a construir): `teste/contratos-omni.js`
+App: OmniLifeONE · Unidade: `contratos` · Versão base: 2.30.1 (29/Nov/2026) · Estado: aprovada pelo dono (29/Nov/2026), com os acréscimos dele (estado, encerrar, arquivados, edição livre); construída na 2.31.0
+Arquivos: `index.html` (bloco `Contratos`, 2.31.0; reaproveita `Cars` (seguro do carro), `Saude`/`health` (plano), `Garantias`
+(estendida), `Caixa` (📬), `ShopImport.pdf`/`OCR`, `Alerts`, `Agenda`, `Vault` (Senhas da casa)) · Testes: `teste/contratos-omni.js` (K1–K4), `teste/caixa-omni.js` C13
 Decisões de origem: D-C1 (tela que junta tudo, sem recadastrar), D-C4 (lê o documento, fica só o que foi lido; o arquivo só com "Guardar"), D-C6
 (PDF com senha pelos dados da família). Pedido do dono de 29/Nov/2026 ("faça o contratos e a policy").
 
@@ -37,19 +37,19 @@ corretor. O app avisa antes de vencer. A apólice que chega pelo omni@ (ou por f
 ## 3. Critérios de aceite (a testar na construção)
 | # | Dado | Quando | Então | Teste |
 |---|---|---|---|---|
-| CA-1 | um carro com seguro, uma pessoa com plano, um aparelho com estendida | abre a tela | os três aparecem, com vigência, sem nada copiado; tocar leva à tela de origem | **sem teste** (a fazer) |
-| CA-2 | — | cadastra um seguro de vida | aparece na lista; nº e valor trancados nas Senhas da casa | **sem teste** (a fazer) |
-| CA-3 | um contrato que vence em 30 e em 7 dias | o app confere os avisos | aviso na 📥 e na Agenda, uma vez cada | **sem teste** (a fazer) |
-| CA-4 | uma apólice de mentira no modelo SUSEP (texto) | lê sem IA | seguradora, nº, vigência, coberturas, franquia, corretor e assistência achados | **sem teste** (a fazer) |
-| CA-5 | apólice de seguro de carro e um carro cadastrado | confere e salva | a ficha do seguro do carro é atualizada; nenhum contrato duplicado | **sem teste** (a fazer) |
-| CA-6 | e-mail do omni@ com "apolice.pdf" | abre na 📥 | sugere "📑 Contrato ou apólice"; lê; "Guardar" desmarcado; marca como lido só depois de salvar | **sem teste** (a fazer) |
-| CA-7 | interruptor desligado | — | a tela e o destino somem | **sem teste** (a fazer) |
-| CA-8 | membro da família | abre a tela | vê o que a RN-11 decidir, e não cadastra | **sem teste** (a fazer) |
-| CA-9 | EN e ES | abre a tela | textos traduzidos | **sem teste** (a fazer) |
-| CA-10 | um plano de saúde ativo com vigência até o ano que vem | encerra hoje, "cancelei" | sai da lista e dos avisos; aparece em Arquivados com a data e o motivo; desarquivar devolve | **sem teste** (a fazer) |
-| CA-11 | um contrato que já venceu | abre a tela | "Venceu: renovou ou encerrou?"; não arquiva sozinho | **sem teste** (a fazer) |
-| CA-12 | um contrato arquivado | busca pelo nome na 🔍 | acha, marcado "arquivado" | **sem teste** (a fazer) |
-| CA-13 | um contrato lido de uma apólice | edita qualquer campo | salva; o histórico de estado continua | **sem teste** (a fazer) |
+| CA-1 | um carro com seguro, uma pessoa com plano, um aparelho com estendida | abre a tela | os três aparecem, com vigência, sem nada copiado; tocar leva à tela de origem | `teste/contratos-omni.js` K1a |
+| CA-2 | — | cadastra um seguro de vida | aparece na lista; nº e valor trancados nas Senhas da casa | `teste/contratos-omni.js` K1b |
+| CA-3 | um contrato que vence em 30 e em 7 dias | o app confere os avisos | aviso na 📥 e na Agenda, uma vez cada | `teste/contratos-omni.js` K2e |
+| CA-4 | uma apólice de mentira no modelo SUSEP (texto) | lê sem IA | seguradora, nº, vigência, coberturas, franquia, corretor e assistência achados | `teste/contratos-omni.js` K3a, K3b, K3c |
+| CA-5 | apólice de seguro de carro e um carro cadastrado | confere e salva | a ficha do seguro do carro é atualizada; nenhum contrato duplicado | `teste/contratos-omni.js` K3e |
+| CA-6 | e-mail do omni@ com "apolice.pdf" | abre na 📥 | sugere "📑 Contrato ou apólice"; lê; "Guardar" desmarcado; marca como lido só depois de salvar | `teste/caixa-omni.js` C13, `teste/contratos-omni.js` K3d, K3f |
+| CA-7 | interruptor desligado | — | a tela e o destino somem | `teste/contratos-omni.js` K1f, K3f |
+| CA-8 | membro da família | abre a tela | vê o que a RN-11 decidir, e não cadastra | `teste/contratos-omni.js` K1c |
+| CA-9 | EN e ES | abre a tela | textos traduzidos | `teste/contratos-omni.js` K1g (EN; ES: sem teste) |
+| CA-10 | um plano de saúde ativo com vigência até o ano que vem | encerra hoje, "cancelei" | sai da lista e dos avisos; aparece em Arquivados com a data e o motivo; desarquivar devolve | `teste/contratos-omni.js` K2a, K2b, K2c |
+| CA-11 | um contrato que já venceu | abre a tela | "Venceu: renovou ou encerrou?"; não arquiva sozinho | `teste/contratos-omni.js` K2d |
+| CA-12 | um contrato arquivado | busca pelo nome na 🔍 | acha, marcado "arquivado" | `teste/contratos-omni.js` K2f |
+| CA-13 | um contrato lido de uma apólice | edita qualquer campo | salva; o histórico de estado continua | `teste/contratos-omni.js` K1d, K2a, K2c |
 
 ## 4. Telas e fluxo
 ☰ → 🗂️ Documentos → parte "📑 Contratos" (rota `#/docs/contratos`). Topo: "Vencem logo" (até 60 dias). Grupos: 🛡 Seguros · 🏥 Planos de saúde ·
@@ -82,3 +82,4 @@ Regra zero (tela nova: este pedido do dono); IA só pelo `solverone-ia`; `Fundo`
 |---|---|---|---|
 | 29/Nov/2026 | 2.30.1 | Proposta inicial (unidade nova) | dono |
 | 29/Nov/2026 | 2.30.1 | Aprovada; RN-11 e RN-13 decididas; acrescentadas RN-14 a RN-19 (estado, encerrar com data e motivo, arquivados com busca, edição livre, histórico) | dono |
+| 29/Nov/2026 | 2.31.0 | Construída (K1–K4). Detalhes da construção: a cópia arquivada de um item de outra tela esconde o original enquanto a vigência for a mesma; os avisos são só dos contratos desta tela (o carro, a saúde e as garantias já avisam nos deles); a IA só é chamada quando o aparelho não achou seguradora, vigência e coberturas | dono |

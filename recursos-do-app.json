@@ -1,8 +1,8 @@
 {
  "formato": 1,
  "app": "omnilife-one",
- "versao": "2.30.1",
- "atualizado": "2026-11-28",
+ "versao": "2.31.0",
+ "atualizado": "2026-11-29",
  "nota": {
   "pt": "O que este app lê do Controle dos apps e do ⚡ Modo DEUS do RootifyONE (recursos/global.json e recursos/omnilife-one.json), pelo módulo comum 1.10.0 (o recursos.js repassa para ele). Nunca desligáveis: Início, ⚙ Configurações, a tela de entrar e Sobre (o app não fica sem saída). Trancar as Senhas da casa, desconectar o aparelho e parar o Modo Vigilante sempre funcionam.",
   "en": "What this app reads from RootifyONE's App control and ⚡ GOD mode (recursos/global.json and recursos/omnilife-one.json), through shared module 1.10.0 (recursos.js hands over to it). Never switchable: Home, ⚙ Settings, the sign-in screen and About (the app always has a way out). Locking Home passwords, disconnecting the device and stopping Watch mode always work."
@@ -369,6 +369,17 @@
    "onde": {
     "pt": "☰ › Casa e papéis. Desligado: some do ☰, da barra de baixo, da busca e dos botões; pelo endereço aparece \"Função desligada por enquanto\".",
     "en": "☰ › Home & papers. Off: hidden from the ☰, the bottom bar, search and buttons; opening it by address shows \"Feature turned off for now\"."
+   }
+  },
+  {
+   "id": "documentos.contratos",
+   "nome": {
+    "pt": "📑 Contratos e apólices (seguros, planos de saúde, garantias estendidas e contratos da família)",
+    "en": "📑 Contracts & policies (the family's insurance, health plans, extended warranties and contracts)"
+   },
+   "onde": {
+    "pt": "Dentro de 🗂️ Documentos, na parte \"📑 Contratos\" (sem item novo no ☰): junta, sem copiar, o seguro de cada carro, o plano de saúde de cada pessoa e as garantias estendidas, mais os contratos cadastrados ali (seguro de vida, da casa, aluguel, serviço, compra, financiamento), com \"Vencem logo\" no topo, os avisos 30 e 7 dias antes (🔔, celular e Agenda), \"Venceu: renovou ou encerrou?\", \"🗄 Encerrar\" (data e como terminou) e os 🗄 Arquivados com busca; \"📷 Ler apólice ou contrato\" (foto, PDF ou o destino \"📑 Contrato ou apólice\" da 📥 caixa do omni@; lido no aparelho, a IA só completa o que faltar, com o texto mascarado) e a apólice do carro atualiza a ficha dele. A família toda vê nome, empresa, vigência e telefones; só chefe e responsável cadastram, editam e veem o número, os valores, as coberturas e o corretor, que ficam trancados nas Senhas da casa; nada vai ao MoneyTRIO. Desligado: a parte some de Documentos; pelo endereço aparece \"Função desligada por enquanto\".",
+    "en": "Inside 🗂️ Documents, in the \"📑 Contracts\" part (no new ☰ item): brings together, without copying, each car's insurance, each person's health plan and the extended warranties, plus the contracts added there (life and home insurance, rental, service, purchase, financing), with \"Expiring soon\" at the top, reminders 30 and 7 days before (🔔, phone and Calendar), \"Expired: renewed or ended?\", \"🗄 End\" (date and how it ended) and 🗄 Archived with search; \"📷 Read policy or contract\" (photo, PDF or the \"📑 Contract or policy\" destination in the omni@ 📥 inbox; read on the device, the AI only fills in what is missing, with masked text) and a car policy updates that car's record. The whole family sees name, company, validity and phones; only heads and guardians add, edit and see the number, amounts, coverage and broker, which stay locked in Home passwords; nothing goes to MoneyTRIO. Off: the part disappears from Documents; opening it by address shows \"Feature turned off for now\"."
    }
   },
   {

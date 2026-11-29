@@ -1,5 +1,24 @@
 [
  {
+  "v": "2.31.0",
+  "d": "2026-11-29",
+  "hora": "12:00:00",
+  "pt": [
+   "📑 Contratos e apólices, dentro de 🗂️ Documentos: o seguro de cada carro, o plano de saúde de cada pessoa e as garantias estendidas aparecem juntos, sem cadastrar de novo, mais os contratos que você quiser (seguro de vida, da casa, aluguel, serviço, financiamento).",
+   "🔒 Número, valores, coberturas e corretor ficam trancados nas Senhas da casa: a família vê nome, empresa, vigência e os telefones de emergência; só chefe e responsável veem o resto e mexem.",
+   "🗄 Encerrar com a data e como terminou (venceu, cancelei, a empresa cancelou, distrato, quitado, trocado por outro); os encerrados ficam nos Arquivados, com busca, e dá para desarquivar. Nada é apagado.",
+   "⏳ Aviso 30 e 7 dias antes de vencer (🔔, celular e Agenda) e, depois do fim, \"Venceu: renovou ou encerrou?\".",
+   "📷 Ler apólice ou contrato (foto, PDF ou pelo omni@): o app lê no aparelho e você confere antes de salvar. A apólice do carro atualiza a ficha do seguro dele e guarda a anterior nos Arquivados."
+  ],
+  "en": [
+   "📑 Contracts & policies, inside 🗂️ Documents: each car's insurance, each person's health plan and the extended warranties show up together, without entering them again, plus any contracts you want (life and home insurance, rental, service, financing).",
+   "🔒 Number, amounts, coverage and broker stay locked in Home passwords: the family sees name, company, validity and the emergency phones; only heads and guardians see the rest and make changes.",
+   "🗄 End a contract with the date and how it ended (expired, I canceled, the company canceled, mutual termination, paid off, replaced); ended ones stay in Archived, with search, and you can unarchive them. Nothing is deleted.",
+   "⏳ Reminder 30 and 7 days before it expires (🔔, phone and Calendar) and, after the end, \"Expired: renewed or ended?\".",
+   "📷 Read policy or contract (photo, PDF or via omni@): the app reads it on the device and you check before saving. A car policy updates that car's insurance record and keeps the previous one in Archived."
+  ]
+ },
+ {
   "v": "2.30.1",
   "d": "2026-11-29",
   "hora": "00:30:00",
