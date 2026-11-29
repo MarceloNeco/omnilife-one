@@ -1,6 +1,6 @@
 # Ficha: 📬 Caixa de e-mails da família (omni@)
 
-App: OmniLifeONE · Unidade: `caixa-omni` · Versão base da extração: 2.29.1 (28/Nov/2026) · Estado: aprovada pelo dono (28/Nov/2026)
+App: OmniLifeONE · Unidade: `caixa-omni` · Versão base da extração: 2.29.1 (28/Nov/2026), revisada na 2.30.1 · Estado: aprovada pelo dono (28/Nov/2026)
 Arquivos: `index.html` (bloco `Caixa`: `pode`, `vis`, `conferir`, `_limpar`, `sugestao`, `opcoes`, `row`, `abrir`, `descartar`, `marcarLido`, `baixar`, `senhaPdf`, `ler`, `_lerUm`; `ACT["caixa.abrir"]`; `CloudDriver.poll`; o `visibilitychange`; `Inbox.unread`/`level`/`feed`; `ShopImport.abrirPdf`/`senhas`; `Garantias._lerUm`/`importar`/`conferir`; `Vida._lerTexto`/`editar`) · Testes: `teste/caixa-omni.js`
 
 ## 1. Para que serve
@@ -22,7 +22,7 @@ subir de novo no app.
 | RN-8 | Destino sugerido: `.json` = 📋 lista pronta; foto ou PDF com palavra de oficina no assunto ou no nome (e carro cadastrado) = 🚗 carro; outra foto ou PDF = 🧾 equipamento; o resto = deixar de fora. Só aparecem destinos de recursos ligados. | 🟢 | `Caixa.sugestao()`, `Caixa.opcoes()`, `Rec.ok("garantias")`, `Rec.ok("cars","vida")` |
 | RN-9 | "🚫 Não é para o OmniLife", depois de confirmado, marca o e-mail como lido sem baixar nada. | 🟢 | `Caixa.abrir()`, `Caixa.descartar()` |
 | RN-10 | Cada anexo é baixado com o login da pessoa (o servidor decide se ela pode). | 🟢 | `Caixa.baixar()` |
-| RN-11 | PDF com senha: o app pede a senha na hora, até 5 tentativas; a senha fica só na memória, presa ao arquivo, e nunca é gravada. | 🟢 (decisão D-I3) | `Caixa.senhaPdf()`, `ShopImport.senhas`, `ShopImport.abrirPdf()` |
+| RN-11 | PDF com senha: ANTES de perguntar, o app tenta sozinho os "Dados para abrir arquivos com senha" da família (`intake_file_password_values`, com o login da pessoa, uma vez por leitura), com as combinações comuns (CPF inteiro e os 3 a 6 primeiros dígitos, os 4 ou 5 últimos; CNPJ inteiro, a raiz de 8 e os 4 a 6 primeiros; CEP inteiro e os 5 primeiros; nascimento DDMMAAAA, DDMMAA, DDMM, AAAA e AAAAMMDD). Só se nada abrir, pergunta, até 5 tentativas. Os dados e a senha ficam só na memória, nunca aparecem e nunca são gravados. | 🟡 (2.30.1, "pode" do dono de 29/Nov/2026; antes: D-I3, só perguntava) | `Caixa.senhaPdf()`, `Caixa.senhasDaFamilia()`, `Caixa.candidatas()`, `ShopImport.senhas`, `ShopImport.abrirPdf()` |
 | RN-12 | A leitura roda em segundo plano (`Fundo`), com andamento e botão de cancelar; o app continua livre. | 🟢 | `Caixa._lerUm()` |
 | RN-13 | Um e-mail é lido por vez; o que a pessoa manda ler enquanto outro é lido entra na fila e começa sozinho quando o atual termina. Tocar de novo num e-mail que está sendo lido ou na fila só avisa. | 🟢 (pedido do dono, 28/Nov/2026, 2.29.1) | `Caixa.ler()`, `Caixa._fila`, `Caixa._atual`, `Caixa.abrir()` |
 | RN-14 | A pessoa confere cada anexo antes de salvar; o original só é guardado se ela marcar "Guardar" (começa desmarcado); fica o texto e os campos lidos. | 🟢 (decisão D-I4) | `Garantias.conferir()` (`guardar: false`), `Vida.editar()` (`guardarOpcional`) |
@@ -30,6 +30,7 @@ subir de novo no app.
 | RN-16 | Se marcar como lido falha, o app avisa e o e-mail continua na Inbox. | 🟢 | `Caixa.marcarLido()` |
 | RN-17 | Nada da caixa é gravado no aparelho: a lista e a fila ficam só na memória (fechar o app esvazia a fila; os e-mails continuam no servidor, não lidos). | 🟢 | bloco `Caixa` (sem `DB` nem `localStorage`) |
 | RN-18 | O app mostra tudo o que o motor entrega para `omnilife-one`. Qual endereço (docs@, moneytrio@, omni@) entrega para qual app é regra do motor-intake. | 🟡 depende do motor: o dono pediu (28/Nov/2026) moneytrio@ só para o MoneyTRIO, omni@ só para o OmniLife e docs@ para os dois | contrato `motor-intake/supabase/functions/intake-email/README.md` |
+| RN-21 | ⚙ → Integrações tem "🔑 Dados para abrir arquivos com senha", que abre a tela comum da plataforma (`senhas-arquivos.js`, cópia igual ao master do rootify-one): a mesma lista do MoneyTRIO; só chefe e responsável cadastram. | 🟡 (2.30.1, decisão D-C6 e "pode" de 29/Nov/2026) | `SolverSenhasArquivos.configurar()`/`abrir()` |
 | RN-19 | E-mail sem anexo: a janela diz que não há nada para ler; o texto do corpo não é lido. | 🔴 lacuna: ler o corpo ou não | PERGUNTAS.md #1 |
 | RN-20 | A caixa não tem interruptor próprio no RootifyONE; obedece só aos de Equipamentos e garantias e de Vida do carro. | 🔴 lacuna: precisa de um interruptor próprio? | PERGUNTAS.md #2 |
 
@@ -47,6 +48,8 @@ subir de novo no app.
 | CA-9 | papel da oficina e carro cadastrado | lê e salva | conferência do serviço com "Guardar a foto" desmarcado; não guarda a foto; marca | "C8. …" |
 | CA-10 | lista pronta `.json` | lê | resumo do 📥, "Trazer", e então marca | "C9. …" |
 | CA-11 | PDF com senha | lê | pede a senha (campo de senha); errada pede de novo; certa lê; a senha não fica em lugar nenhum; desistir não marca | "C10. …" |
+| CA-11b | PDF com senha feita de um dado que a família cadastrou | lê | abre sozinho, sem perguntar nada; o dado não aparece nem fica guardado | `teste/caixa-omni.js` ("C10b. …"; sem acerto, "C10c. …") |
+| CA-11c | ⚙ → Integrações | toca em "Dados para abrir arquivos com senha" | abre a tela comum | `teste/caixa-omni.js` ("C10d. …") |
 | CA-12 | o servidor não acha o anexo, ou falha ao marcar | lê ou dispensa | avisa e não marca; nada quebra | "C11. …" |
 | CA-13 | um e-mail sendo lido | a pessoa abre outro e manda ler | ele entra na fila (aviso "Na fila"), nada baixado antes da vez; tocar de novo avisa "já está na fila"; quando o primeiro termina, o segundo começa sozinho; no fim a fila esvazia | "C12. …" |
 | CA-14 | idioma EN | abre um e-mail | a janela em inglês | "EN. …" |
@@ -94,4 +97,5 @@ Trabalho demorado no `Fundo` (RN-12). Textos em PT, EN e ES; o seletor mostra ES
 | 28/Nov/2026 | 2.29.0 | Unidade nova: RN-1 a RN-12 e RN-14 a RN-17 (D-I1 a D-I4) | dono, pelo motor-intake (fatia 7) |
 | 28/Nov/2026 | 2.29.1 | RN-13: fila, um e-mail por vez; o segundo espera a vez e começa sozinho (antes: "Espere") | dono |
 | 28/Nov/2026 | 2.29.1 | Extração inicial desta ficha (o código da 2.29.0 e da 2.29.1 veio antes da diretriz SDD) | diretriz SDD |
+| 29/Nov/2026 | 2.30.1 | RN-11 muda: tenta antes os dados da família para abrir arquivos com senha, só depois pergunta; RN-21: o item em ⚙ (tela comum) | dono ("pode") |
 | 28/Nov/2026 | 2.29.1 | Ficha aprovada ("pode"); perguntas #1 e #2 continuam abertas, sem impedir | dono |

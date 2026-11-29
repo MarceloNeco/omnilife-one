@@ -1,5 +1,18 @@
 [
  {
+  "v": "2.30.1",
+  "d": "2026-11-29",
+  "hora": "00:30:00",
+  "pt": [
+   "🔑 PDF com senha nos e-mails do omni@: o app agora tenta sozinho os \"Dados para abrir arquivos com senha\" da família (a mesma lista do MoneyTRIO) antes de perguntar. Os dados não aparecem e não ficam guardados.",
+   "⚙ → Integrações tem \"Dados para abrir arquivos com senha\": a mesma tela comum do MoneyTRIO, para cadastrar CPF, CNPJ, CEP ou data de nascimento uma vez só."
+  ],
+  "en": [
+   "🔑 Password-protected PDFs in omni@ e-mails: the app now tries the family's \"Data to open password-protected files\" (the same list as MoneyTRIO) before asking. The data isn't shown or kept.",
+   "⚙ → Integrations has \"Data to open password-protected files\": the same common screen as MoneyTRIO, to add the CPF, CNPJ, ZIP code or date of birth just once."
+  ]
+ },
+ {
   "v": "2.30.0",
   "d": "2026-11-28",
   "hora": "23:59:00",
