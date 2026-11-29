@@ -25,7 +25,7 @@ const servidor = http.createServer((req, res) => {
   });
 }).listen(PORTA, async () => {
   /* um item pode ser [arquivo, argumentos...]: o sql-grants.js (sem navegador) recebe a pasta dos scripts SQL */
-  const testes = [['sql-grants.js', 'supabase'], 'sql-giro.js', 'mestres.js', 'janelas-omni.js', 'cofre-omni.js', 'veiculos-omni.js', 'vida-carro-omni.js', 'pets-omni.js', 'garantias-omni.js', 'caixa-omni.js', 'saude-moneytrio-omni.js', 'pin-unico-omni.js', 'pin-reforcos-omni.js', 'sol-proto-omni.js', 'aparelhos-omni.js', 'pin-conta-omni.js', 'pin-conta-bordas-omni.js', 'sair-omni.js', 'seguranca-aparelhos-omni.js', 'kit-passkey-omni.js', 'revisao-final-omni.js', 'giro-omni.js', 'aparelhos-cruzado-omni.js', 'giro-moneytrio-omni.js'];
+  const testes = [['sql-grants.js', 'supabase'], 'sql-giro.js', 'mestres.js', 'janelas-omni.js', 'cofre-omni.js', 'veiculos-omni.js', 'vida-carro-omni.js', 'pets-omni.js', 'garantias-omni.js', 'caixa-omni.js', 'ponte-mt-omni.js', 'saude-moneytrio-omni.js', 'pin-unico-omni.js', 'pin-reforcos-omni.js', 'sol-proto-omni.js', 'aparelhos-omni.js', 'pin-conta-omni.js', 'pin-conta-bordas-omni.js', 'sair-omni.js', 'seguranca-aparelhos-omni.js', 'kit-passkey-omni.js', 'revisao-final-omni.js', 'giro-omni.js', 'aparelhos-cruzado-omni.js', 'giro-moneytrio-omni.js'];
   let falhou = false;
   for (const t of testes) {
     const [arq, ...args] = Array.isArray(t) ? t : [t];

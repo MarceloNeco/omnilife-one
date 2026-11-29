@@ -38,7 +38,10 @@ const salvar = async (p) => { await p.click('.modal:has([name="itens"]) [data-ok
   await p.waitForTimeout(600); await fecharJanelas(p);
   const ids = await p.evaluate(async () => {
     await Vault.setup('senha-de-mentira-123'); AOne.save({ hello: 1, tips: { house: 1, cars: 1 } });
-    window.__mt = []; Bridge.post = (m) => { window.__mt.push(m); };
+    /* 2.30.0: o envio é o PonteMT (o de verdade é o teste ponte-mt-omni.js); aqui, como quem manda, guardando só o que mudou */
+    window.__mt = []; window.__mtUlt = {}; PonteMT.mostra = () => true;
+    PonteMT.gasto = (ref, d) => { const k = JSON.stringify(PonteMT.montar(ref, d)); if (window.__mtUlt[ref] !== k) { window.__mtUlt[ref] = k; window.__mt.push({ ref, dados: d }); } return true; };
+    PonteMT.apagar = (ref) => { window.__mt.push({ ref, acao: 'apagar' }); };
     const c = await DB.put('places', { kind: 'veiculo', parent: '', name: 'Carro de Teste', carro: { marca: 'Marca', modelo: 'Modelo 1.0' }, seguro: { seguradora: 'Seguradora Exemplo', fim: addDays(today(), 200) } });
     const r = await DB.put('maint', { title: 'Revisão do carro', cat: 'carro', interval: 365, last: addDays(today(), -300), next: addDays(today(), 65), nextManual: false, veiculo: c.id, cadaKm: 10000, ultKm: 47700, history: [] });
     return { car: c.id, rev: r.id };
@@ -100,20 +103,20 @@ const salvar = async (p) => { await p.click('.modal:has([name="itens"]) [data-ok
   conferir(await p.evaluate(() => window.__semTarefa) === true, 'a leitura da foto roda dentro do trabalho em segundo plano (sem outra tarefa que puxe a pessoa de volta)');
   const lido = await p.evaluate(() => ({ km: document.querySelector('.modal [name="km"]').value, of: document.querySelector('.modal [name="oficina"]').value, it: document.querySelector('.modal [name="itens"]').value, sub: document.querySelector('.modal [name="mtsub"]').value, ia: /Lido com a IA/.test(document.querySelector('.modal').textContent) }));
   conferir(lido.km === '49500' && lido.of === 'Auto Center Exemplo' && /Troca de óleo: 250,00/.test(lido.it) && lido.ia, 'a janela vem preenchida com o que foi lido (km, oficina, itens com valor)');
-  conferir(lido.sub === 'Revisao Periodica', 'troca de óleo e filtro: sugere "Revisao Periodica" no MoneyTRIO');
+  conferir(lido.sub === 'Mecânica e revisão', 'troca de óleo e filtro: sugere "Mecânica e revisão" no MoneyTRIO');
   await foto(p, '05-foto-lida');
   await p.setChecked('.modal [name="mt"]', true);
   await salvar(p);
   const s2 = await p.evaluate((id) => { const s = Vida.servicos(id).find((x) => x.km === 49500); return { ok: !!s, files: s && (s.files || []).length, env: s && s.mtEnviado, mt: window.__mt.map((m) => m.dados), carKm: DB.get('places', id).km }; }, ids.car);
   conferir(s2.ok && s2.files === 1 && s2.carKm === 49500, 'salvo com a foto da nota, e a km do carro sobe para 49.500');
   conferir(await p.evaluate((id) => { const s = Vida.servicos(id).find((x) => x.km === 49500); const m = Files.meta(s.files[0]); return !!m && m.vis === 'restrito' && !!m.enc; }, ids.car), 'a foto da nota fica trancada (só responsáveis), como os documentos do carro');
-  conferir(s2.mt.length === 1 && s2.mt[0].grupo === 'VEICULO' && s2.mt[0].sub === 'Revisao Periodica' && s2.mt[0].valor === 610 && s2.env, 'com "Enviar o custo" marcado: vai ao MoneyTRIO uma vez, grupo VEICULO, "Revisao Periodica", R$ 610');
+  conferir(s2.mt.length === 1 && s2.mt[0].grupo === 'VEICULO' && s2.mt[0].sub === 'Mecânica e revisão' && s2.mt[0].valor === 610 && s2.env, 'com "Enviar o custo" marcado: vai ao MoneyTRIO uma vez, grupo VEICULO, "Mecânica e revisão", R$ 610');
   await p.evaluate((id) => { const s = Vida.servicos(id).find((x) => x.km === 49500); ACT['vida.edit']({ id: s.id }); }, ids.car);
   await formAberto(p, 'Troca de óleo');
-  conferir(await p.evaluate(() => !document.querySelector('.modal [name="mt"]') && /Já enviado ao MoneyTRIO/.test(document.querySelector('.modal').textContent)), 'ao abrir de novo: "Já enviado ao MoneyTRIO" e sem a opção de mandar outra vez');
+  conferir(await p.evaluate(() => !document.querySelector('.modal [name="mt"]') && /Já foi ao MoneyTRIO/.test(document.querySelector('.modal').textContent)), 'ao abrir de novo: "Já foi ao MoneyTRIO" e sem a opção de mandar outra vez');
   conferir(await p.waitForSelector('.modal #vfotos .thumb', { timeout: 4000 }).then(() => true, () => false), 'ao abrir de novo, a foto da nota aparece (📎) para ver ou tirar');
   await salvar(p);
-  conferir(await p.evaluate(() => window.__mt.length) === 1, 'salvar de novo não manda outra vez');
+  conferir(await p.evaluate(() => window.__mt.length) === 1, 'salvar de novo sem mudar nada não manda outra vez');
 
   /* ---------- sem IA: leitura no aparelho ---------- */
   const loc = await p.evaluate((t) => Vida.local(Vida.mascarar(t.replace('DATA', '05/10/2026'))), TEXTO);
