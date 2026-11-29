@@ -15529,7 +15529,7 @@ const Contratos = {
     const L = this.todos(), hj = today();
     let h = this.seg("contratos") + '<div class="pagehead"><div><h1>📑 ' + tt("Contratos e apólices", "Contracts & policies", "Contratos y pólizas") + '</h1><div class="sub">' +
       tt("Seguros, planos de saúde, garantias estendidas e contratos da família: até quando vale, o que cobre e para quem ligar.", "The family's insurance, health plans, extended warranties and contracts: how long they last, what they cover and who to call.", "Seguros, planes de salud, garantías extendidas y contratos de la familia: hasta cuándo valen, qué cubren y a quién llamar.") + "</div></div>" +
-      (this.pode() ? '<button class="btn" data-act="ctr.novo">＋ ' + tt("Novo", "New", "Nuevo") + "</button>" : "") + "</div>";
+      (this.pode() ? '<div class="row"><button class="btn ghost" data-act="ctr.ler">📷 ' + tt("Ler apólice ou contrato", "Read policy or contract", "Leer póliza o contrato") + '</button><button class="btn" data-act="ctr.novo">＋ ' + tt("Novo", "New", "Nuevo") + "</button></div>" : "") + "</div>";
     const venceu = this.pode() ? this.proprios().filter((c) => this.ativo(c) && c.fim && c.fim < hj) : [];
     if (venceu.length) h += '<div class="card warnc"><h3>⌛ ' + tt("Venceu: renovou ou encerrou?", "Expired: renewed or ended?", "Venció: ¿lo renovaste o terminó?") + '</h3><div class="list">' + venceu.map((c) =>
       '<div class="li"><div class="ico">' + this.tipo(c.tipo).ic + '</div><div class="main"><div class="t">' + esc(c.nome || this.tipo(c.tipo).t) + '</div><div class="s">' + esc(this.vigTxt(c.fim)) + '</div></div><div class="row nw"><button class="btn xs" data-act="ctr.renovou" data-id="' + esc(c.id) + '">🔄 ' + tt("Renovou", "Renewed", "Se renovó") + '</button><button class="btn ghost xs" data-act="ctr.encerrar" data-fonte="contrato" data-id="' + esc(c.id) + '">🗄 ' + tt("Encerrou", "Ended", "Terminó") + "</button></div></div>").join("") + "</div></div>";
@@ -15669,6 +15669,13 @@ const Contratos = {
   async editar(base) {
     if (!this.pode()) return toast(tt("Só um chefe ou responsável da família cadastra contratos.", "Only a family head or guardian adds contracts.", "Solo un jefe o responsable de la familia registra contratos."));
     const aberto = !!S.vaultKey, sec = base && aberto ? await this.segredo(base) : null;
+    const fields = this.campos(aberto, sec);
+    const values = Object.assign({ tipo: "seguro_vida", renova: "naosei" }, base ? JSON.parse(JSON.stringify(base)) : {}, { _sec: sec && !sec._falta ? sec : {} });
+    const r = await formModal({ title: "📑 " + (base ? esc(base.nome || "") : tt("Novo contrato ou apólice", "New contract or policy", "Nuevo contrato o póliza")), fields, values, okText: "💾 " + tt("Salvar", "Save", "Guardar") });
+    if (!r) return null;
+    return this._gravar(base, r, aberto, sec);
+  },
+  campos(aberto, sec) {
     const fields = [
       { k: "tipo", label: tt("Tipo", "Type", "Tipo"), type: "select", opts: CT_TIPOS().map((t) => [t[0], t[1] + " " + t[2]]) },
       { k: "nome", label: tt("Nome", "Name", "Nombre"), req: true, ph: tt("Ex.: Seguro de vida da Ana", "e.g. Ana's life insurance", "Ej.: Seguro de vida de Ana") },
@@ -15685,14 +15692,15 @@ const Contratos = {
       { k: "_sec.coberturas", label: tt("O que cobre (uma coisa por linha)", "What it covers (one per line)", "Qué cubre (una cosa por línea)"), type: "textarea", rows: 3 },
       { k: "_sec.corretorNome", label: tt("Corretor", "Broker", "Corredor") }, { k: "_sec.corretorTel", label: tt("Telefone do corretor", "Broker's phone", "Teléfono del corredor"), type: "tel" }, { k: "_sec.corretorEmail", label: tt("E-mail do corretor", "Broker's e-mail", "Correo del corredor") });
     else fields.push({ type: "note", html: "🔒 " + (sec && sec._falta ? tt("O número, os valores, as coberturas e o corretor estão nas Senhas da casa, mas ainda não chegaram a este aparelho.", "The number, amounts, coverage and broker are in Home passwords but haven't reached this device yet.", "El número, los importes, las coberturas y el corredor están en las Contraseñas de casa, pero aún no llegaron a este dispositivo.") : tt("Para guardar o número, os valores, as coberturas e o corretor, abra as Senhas da casa.", "To save the number, amounts, coverage and broker, open Home passwords.", "Para guardar el número, los importes, las coberturas y el corredor, abre las Contraseñas de casa.")) });
-    const values = Object.assign({ tipo: "seguro_vida", renova: "naosei" }, base ? JSON.parse(JSON.stringify(base)) : {}, { _sec: sec && !sec._falta ? sec : {} });
-    const r = await formModal({ title: "📑 " + (base ? esc(base.nome || "") : tt("Novo contrato ou apólice", "New contract or policy", "Nuevo contrato o póliza")), fields, values, okText: "💾 " + tt("Salvar", "Save", "Guardar") });
-    if (!r) return null;
+    return fields;
+  },
+  /* grava o que o formulário trouxe (o cadastro, a edição e a conferência da leitura); extra = campos a mais (o arquivo guardado) */
+  async _gravar(base, r, aberto, sec, extra) {
     const txt = (x, n) => String(x == null ? "" : x).trim().slice(0, n);
     const dt = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : "");
     const rec = Object.assign({}, base || {}, { tipo: CT_TIPOS().some((t) => t[0] === r.tipo) ? r.tipo : "outro", nome: txt(r.nome, 120), empresa: txt(r.empresa, 120), pessoas: Array.isArray(r.pessoas) ? r.pessoas : r.pessoas ? [r.pessoas] : [],
       inicio: dt(r.inicio), fim: dt(r.fim), renova: ["sim", "nao", "naosei"].includes(r.renova) ? r.renova : "naosei", telefones: txt(r.telefones, 2000), obs: txt(r.obs, 2000),
-      estado: (base && base.estado) || "ativo", vis: "familia" });
+      estado: (base && base.estado) || "ativo", vis: "familia" }, extra || {});
     delete rec._sec;
     if (!base) rec.hist = [{ em: new Date().toISOString(), por: S.meId, acao: "criou" }];
     const salvo = await DB.put("contratos", rec);
@@ -15730,6 +15738,207 @@ const Contratos = {
     modal({ title: ty.ic + " " + esc(c.nome || ty.t), body: b, foot: (this.pode() ? (enc ? bt("ctr.desarquivar", "↩️ " + tt("Desarquivar", "Unarchive", "Desarchivar")) : bt("ctr.encerrar", "🗄 " + tt("Encerrar", "End", "Terminar"))) + bt("ctr.editar", "✏️ " + tt("Editar", "Edit", "Editar")) : "") + '<button class="btn" data-x>OK</button>' });
   }
 };
+/* 2.31.0 K3 — 📷 Ler apólice ou contrato (ficha contratos RN-5 a RN-9). O texto é lido NO APARELHO (PDF ou foto) e o leitor acha
+   os campos do modelo da SUSEP; só quando falta algo importante (seguradora, vigência ou coberturas) e a IA está ligada, ela completa,
+   pelo porteiro da plataforma, com o texto MASCARADO (sem CPF, placa, chassi, nomes, endereço nem números compridos). O número da apólice
+   e os valores vêm só do aparelho. A pessoa confere tudo antes de salvar; o arquivo só fica com "Guardar este arquivo" (desmarcado). */
+Object.assign(Contratos, {
+  mascarar(texto) { return Vida.mascarar(Garantias.mascarar(texto)); },
+  _data(x, n) {
+    const m = String(x || "").match(/(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})/); if (!m) return "";
+    const y = m[3].length === 2 ? "20" + m[3] : m[3], iso = y + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+    if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(iso)) return "";
+    return n ? addDays(iso, n) : iso;
+  },
+  FONE: /(?:0800|0300|0500|4004|4003|4002|3003|3004)[\s.-]?\d{3}[\s.-]?\d{3,4}|\(?\b\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}\b/,
+  /* o leitor do aparelho (texto ORIGINAL; nada sai do aparelho). Devolve também quantos campos importantes achou */
+  local(texto) {
+    const t = String(texto || ""), n = norm(t), L = t.split(/\r?\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const o = { tipo: "", empresa: "", inicio: "", fim: "", telefones: "", franquia: "", sec: { number: "", valor: "", parcelas: "", coberturas: "", corretorNome: "", corretorTel: "", corretorEmail: "" } };
+    o.tipo = /automovel|\bauto\b|veicul|placa|chassi/.test(n) ? "seguro_carro" : /residenc|condominio|imovel segurado/.test(n) ? "seguro_casa" : /plano de saude|operadora|\bans\b/.test(n) ? "plano_saude"
+      : /seguro de vida|vida em grupo|morte acidental|invalidez/.test(n) ? "seguro_vida" : /locacao|aluguel|locador|locatario/.test(n) ? "aluguel" : /financiamento|alienacao fiduciaria/.test(n) ? "financiamento"
+      : /apolice|seguro/.test(n) ? "seguro_outro" : "outro";
+    /* a seguradora: "Seguradora: X" ou a linha com "Seguros S.A." / "Companhia de Seguros" (nunca a do corretor) */
+    for (const l of L) {
+      if (/corretor/i.test(l)) continue;
+      const m = l.match(/^(?:seguradora|operadora|companhia|empresa)\s*:\s*(.+)$/i) || (/seguros?\s+s\.?\s?a\b|companhia\s+de\s+seguros|cia\.?\s+de\s+seguros|seguradora\s+s\.?\s?a\b/i.test(l) ? [0, l] : null);
+      if (m) { o.empresa = m[1].replace(/\s*[-–|,]?\s*CNPJ.*$/i, "").replace(/\s*[-–|]\s*$/, "").trim().slice(0, 80); break; }
+    }
+    /* a vigência: "das 24h de X às 24h de Y" começa no dia seguinte a X (a mesma regra das garantias) */
+    const v = t.match(/vig[eê]ncia([\s\S]{0,60}?)(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})([\s\S]{0,40}?)(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})/i);
+    if (v) { o.inicio = this._data(v[2], /24\s*h/i.test(v[1]) ? 1 : 0); o.fim = this._data(v[4]); }
+    const num = t.match(/ap[oó]lice\s*(?:n[º°o.]*\s*|n[uú]mero\s*)?[:\-]?\s*((?=[\w.\-\/]*\d)[A-Z0-9][\w.\-\/]{4,30})/i);
+    if (num) o.sec.number = num[1].replace(/[.\-\/]+$/, "");
+    const pr = t.match(/pr[eê]mio\s*(?:total|l[ií]quido)?[^\d\n]{0,30}([\d.]+,\d{2})/i); if (pr) o.sec.valor = "R$ " + pr[1];
+    const pa = t.match(/(\d{1,2})\s*(?:x|parcelas?)\s*(?:de\s*)?R?\$?\s*([\d.]+,\d{2})/i); if (pa) o.sec.parcelas = pa[1] + " x R$ " + pa[2];
+    const fr = t.match(/franquia[^\d\n]{0,40}R?\$?\s*([\d.]+,\d{2})/i); if (fr) o.franquia = fr[1];
+    /* as coberturas: depois do título "Coberturas", as linhas com R$, % ou FIPE, até o próximo título */
+    const cob = []; let dentro = false;
+    for (const l of L) {
+      if (/^coberturas?\b/i.test(l)) { dentro = true; continue; }
+      if (dentro && /^(franquia|pr[eê]mio|corretor|assist|forma de pagamento|pagamento|observa|condi[cç][oõ]es|parcel)/i.test(l)) break;
+      if (dentro && /R\$|%|fipe|\d+,\d{2}/i.test(l) && cob.length < 15) cob.push(l.slice(0, 160));
+    }
+    if (fr) cob.push(tt("Franquia: R$ ", "Deductible: R$ ", "Franquicia: R$ ") + fr[1]);
+    o.sec.coberturas = cob.join("\n");
+    /* o corretor: o nome na linha dele; o telefone e o e-mail na mesma linha ou nas duas de baixo */
+    const ASS = /assist|24\s*h|sinistro|\bsac\b|ouvidoria|guincho|central|atendimento|reboque/i;
+    const ic = L.findIndex((l) => /^corretor(?:a)?\b/i.test(l)), dele = ic < 0 ? [] : [ic].concat(L[ic + 1] && !ASS.test(L[ic + 1]) ? [ic + 1] : []);
+    if (ic >= 0) {
+      const lin = L[ic].replace(/^corretor(?:a)?(?:\s+de\s+seguros)?\s*:?\s*/i, "");
+      o.sec.corretorNome = lin.replace(/\s*[-–|,]?\s*(susep|tel|telefone|e-?mail)\b.*$/i, "").replace(this.FONE, "").trim().slice(0, 80);
+      const perto = dele.map((i) => L[i]).join(" "), f = perto.match(this.FONE), e = perto.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
+      if (f) o.sec.corretorTel = f[0].trim(); if (e) o.sec.corretorEmail = e[0];
+    }
+    /* os telefones de assistência e sinistro ("Nome: número"), fora o do corretor */
+    const fones = [];
+    L.forEach((l, i) => {
+      if (dele.includes(i) || !ASS.test(l) || /vig[eê]ncia/i.test(l)) return;
+      const f = l.match(this.FONE); if (!f) return;
+      const rot = l.slice(0, f.index).replace(/[:\-–|]+\s*$/, "").trim().slice(0, 40) || tt("Telefone", "Phone", "Teléfono");
+      fones.push(rot + ": " + f[0].trim());
+    });
+    o.telefones = [...new Set(fones)].slice(0, 8).join("\n");
+    o.acertos = [o.empresa, o.fim, o.sec.coberturas].filter(Boolean).length;
+    return o;
+  },
+  prompt(texto) {
+    return tt("Você lê o texto de uma apólice de seguro, de um plano de saúde ou de um contrato do Brasil (modelo da SUSEP quando for seguro). O texto veio de leitura de PDF ou foto e pode ter erros. Dados pessoais e números já foram trocados por [nome], [cpf], [placa], [chassi], [numero] etc.: não tente adivinhá-los e não invente nada.",
+      "You read the text of a Brazilian insurance policy, health plan or contract (SUSEP model for insurance). The text came from reading a PDF or photo and may have errors. Personal data and numbers were already replaced by [nome], [cpf], [placa], [chassi], [numero] etc.: don't try to guess them and don't make anything up.",
+      "Lees el texto de una póliza de seguro, un plan de salud o un contrato de Brasil (modelo de la SUSEP si es un seguro). El texto viene de leer un PDF o una foto y puede tener errores. Los datos personales y los números ya se han cambiado por [nome], [cpf], [placa], [chassi], [numero], etc.: no intentes adivinarlos y no inventes nada.") +
+      " " + tt("Regras: datas AAAA-MM-DD; “das 24h do dia X” no começo da vigência quer dizer que começa no dia seguinte a X; tipo é um destes: ", "Rules: dates YYYY-MM-DD; “das 24h do dia X” at the start of the term means it starts the day after X; type is one of: ", "Reglas: fechas AAAA-MM-DD; «das 24h do dia X» al principio de la vigencia quiere decir que empieza el día siguiente a X; el tipo es uno de estos: ") +
+      CT_TIPOS().map((x) => x[0]).join(", ") + ". " + tt("Deixe vazio o que não estiver no texto.", "Leave empty whatever isn't in the text.", "Deja vacío lo que no esté en el texto.") +
+      "\n" + tt("Texto:", "Text:", "Texto:") + "\n" + String(texto || "").slice(0, 8000) + "\n" + tt("Responda só JSON: ", "Reply JSON only: ", "Responde solo con JSON: ") +
+      '{"tipo":"","seguradora":"","inicio":"","fim":"","coberturas":[""],"franquia":"","corretor":{"nome":"","tel":"","email":""},"assistencia":[{"nome":"","tel":""}]}';
+  },
+  /* a resposta da IA, saneada: só texto curto e datas válidas; o número e os valores nunca vêm dela */
+  daIA(j) {
+    if (!j || typeof j !== "object" || Array.isArray(j)) return null;
+    const s = (x, n) => (typeof x === "string" ? x.replace(/[<>]/g, "").replace(/\[[a-zçãé ]+\]/gi, "").trim().slice(0, n || 120) : "");
+    const d = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : ""), fone = (x) => s(x, 40).replace(/[^\d()+\s.-]/g, "").trim();
+    const cor = j.corretor && typeof j.corretor === "object" ? j.corretor : {};
+    const cob = (Array.isArray(j.coberturas) ? j.coberturas : []).map((x) => s(x, 160)).filter(Boolean).slice(0, 15);
+    const as = (Array.isArray(j.assistencia) ? j.assistencia : []).map((x) => x && typeof x === "object" && fone(x.tel) ? (s(x.nome, 40) || tt("Telefone", "Phone", "Teléfono")) + ": " + fone(x.tel) : "").filter(Boolean).slice(0, 8);
+    return { tipo: CT_TIPOS().some((x) => x[0] === j.tipo) ? j.tipo : "", empresa: s(j.seguradora, 80), inicio: d(j.inicio), fim: d(j.fim), franquia: s(j.franquia, 20).replace(/[^\d.,]/g, ""),
+      coberturas: cob.join("\n"), telefones: as.join("\n"), corretorNome: s(cor.nome, 80), corretorTel: fone(cor.tel), corretorEmail: /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(s(cor.email, 80)) ? s(cor.email, 80) : "" };
+  },
+  /* junta: vale o que o aparelho leu e, onde ficou vazio, o da IA (marcado). O número e os valores só do aparelho */
+  _juntar(lo, ia) {
+    const o = JSON.parse(JSON.stringify(lo)), daIA = [];
+    if (ia) {
+      [["tipo", "tipo"], ["empresa", "empresa"], ["inicio", "inicio"], ["fim", "fim"], ["telefones", "telefones"]].forEach(([k, q]) => { if ((!o[k] || (k === "tipo" && /outro/.test(o.tipo))) && ia[q]) { o[k] = ia[q]; daIA.push(k); } });
+      [["coberturas", "coberturas"], ["corretorNome", "corretorNome"], ["corretorTel", "corretorTel"], ["corretorEmail", "corretorEmail"]].forEach(([k, q]) => { if (!o.sec[k] && ia[q]) { o.sec[k] = ia[q]; daIA.push(k); } });
+    }
+    o.daIA = daIA;
+    return o;
+  },
+  /* um arquivo (foto ou PDF): o texto no aparelho e, se faltar algo importante, a IA com o texto mascarado. Também da 📬 caixa */
+  async _lerUm(f, fl, parou) {
+    let texto = "";
+    if (f.type === "application/pdf") { const o = await ShopImport.pdf(f, (x) => fl(0, x)); parou(); texto = o.text; for (const im of o.imgs.slice(0, 4)) { texto += "\n" + (await OCR.read(im, null, true)); parou(); } }
+    else { texto = await OCR.read(f, (x) => fl(x), true); parou(); }
+    const lo = this.local(texto); let ia = null;
+    if (lo.acertos < 3 && AI.on() && Rec.on("ia") && Net.canAI()) {
+      fl(0.9, tt("A IA está completando o que faltou…", "The AI is filling in what was missing…", "La IA está completando lo que faltaba…"));
+      parou();
+      try { ia = this.daIA(await AI.ask0(this.prompt(this.mascarar(texto)), [], true)); } catch (e) {}
+      parou();
+    }
+    texto = "";
+    return this._juntar(lo, ia);
+  },
+  /* 📷 Ler apólice ou contrato: vários arquivos, no Fundo (não morre ao sair da tela); depois, uma conferência por arquivo */
+  async lerArquivos() {
+    if (!this.pode()) return toast(tt("Só um chefe ou responsável da família cadastra contratos.", "Only a family head or guardian adds contracts.", "Solo un jefe o responsable de la familia registra contratos."));
+    const fs0 = await Files.pick("image/*,application/pdf", true); if (!fs0 || !fs0.length) return;
+    const fs1 = fs0.filter((f) => /^image\//.test(f.type) || f.type === "application/pdf"); if (!fs1.length) return;
+    /* PDF com senha (RN-8): os dados da família primeiro, depois pergunta; antes do Fundo, porque pode perguntar */
+    let cands = null; const obter = async () => (cands = cands || Caixa.candidatas(await Caixa.senhasDaFamilia())), fs = [];
+    for (const f of fs1) { if (f.type !== "application/pdf" || (await Caixa.senhaPdf(f, obter))) fs.push(f); else toast(tt("Sem a senha, o PDF “", "Without the password, the PDF “", "Sin la contraseña, el PDF «") + f.name + tt("” ficou de fora.", "” was left out.", "» se ha quedado fuera."), 5000); }
+    if (!fs.length) return;
+    const rota = location.hash, fila = [];
+    const executar = async (andamento, ctrl) => {
+      const fala = (p, x) => { try { if (andamento) andamento(p, x); } catch (e) {} };
+      const parou = () => { if ((ctrl && ctrl.cancelado && ctrl.cancelado()) || (ctrl && ctrl.sinal && ctrl.sinal.aborted)) throw Object.assign(new Error("cancelado"), { cancelado: true }); };
+      for (let i = 0; i < fs.length; i++) {
+        parou();
+        const f = fs[i];
+        fala(i / fs.length, tt("Lendo ", "Reading ", "Leyendo ") + (fs.length > 1 ? (i + 1) + "/" + fs.length : tt("o arquivo", "the file", "el archivo")) + "…");
+        fila.push({ f, lido: await this._lerUm(f, (x, t) => fala((i + x) / fs.length, t), parou), guardar: false });
+      }
+      return { n: fila.length };
+    };
+    const abrir = async () => { try { for (let i = 0; i < fila.length; i++) { await this.conferir(fila[i], i, fila.length); fila[i] = null; } } finally { fila.length = 0; } };
+    try {
+      if (window.DGO && DGO.fundo && DGO.fundo.iniciar) await DGO.fundo.iniciar({ tipo: "foto", titulo: tt("Lendo a apólice ou o contrato", "Reading the policy or contract", "Leyendo la póliza o el contrato"), rota, aindaNaTela: () => location.hash === rota, podeCancelar: true, tentarDeNovo: false, executar, aoAbrir: abrir });
+      else { await executar(null); await abrir(); }
+    } catch (e) { fila.length = 0; if (!e || !e.cancelado) toast(tt("Não consegui ler: ", "Couldn't read it: ", "No he podido leerlo: ") + ((e && e.message) || e) + " " + tt("Você pode anotar à mão (＋ Novo).", "You can type it in (＋ New).", "Puedes anotarlo a mano (＋ Nuevo)."), 7000); }
+  },
+  /* a conferência: os mesmos campos do cadastro, já preenchidos; seguro de carro com carro cadastrado pergunta qual (RN-6);
+     "Guardar este arquivo" desmarcado (RN-7). Nada é gravado antes do Salvar. Devolve true quando salvou */
+  async conferir(x, i, n) {
+    if (!this.pode()) return false;
+    const lo = x.lido || {}, aberto = !!S.vaultKey, cars = Cars.list();
+    const carro = lo.tipo === "seguro_carro" && cars.length;
+    const fields = (carro ? [{ k: "_carro", label: "🚗 " + tt("De qual carro é este seguro?", "Which car is this insurance for?", "¿De qué coche es este seguro?"), type: "select",
+      opts: cars.map((c) => [c.id, c.name]).concat([["", tt("Não é de um carro cadastrado", "Not for a registered car", "No es de un coche registrado")]]) },
+      { type: "note", html: tt("Com um carro escolhido, a ficha do seguro DELE é atualizada (o seguro de antes vai para os 🗄 Arquivados).", "With a car chosen, ITS insurance record is updated (the previous insurance goes to 🗄 Archived).", "Con un coche elegido, se actualiza la ficha de SU seguro (el seguro anterior va a 🗄 Archivados).") }] : [])
+      .concat([{ type: "note", html: "👀 " + tt("Confira tudo antes de salvar.", "Check everything before saving.", "Revisa todo antes de guardar.") + (lo.daIA && lo.daIA.length ? " 🤖 " + tt("Parte foi completada pela IA.", "Part was filled in by the AI.", "Una parte la completó la IA.") : "") }])
+      .concat(this.campos(aberto, null))
+      .concat(x.f ? [{ k: "_guardar", type: "check", label: "📎 " + tt("Guardar este arquivo junto (trancado: só chefe e responsável abrem)", "Save this file too (locked: only heads and guardians open it)", "Guardar también este archivo (bajo llave: solo lo abren jefes y responsables)") }] : []);
+    const nome = this.tipo(lo.tipo || "outro").t + (lo.empresa ? " — " + lo.empresa : "");
+    const values = { tipo: lo.tipo || "outro", nome, empresa: lo.empresa || "", inicio: lo.inicio || "", fim: lo.fim || "", renova: "naosei", telefones: lo.telefones || "", obs: "", _guardar: false,
+      _carro: carro ? (cars.length === 1 ? cars[0].id : "") : "", _sec: aberto ? Object.assign({}, lo.sec || {}) : {} };
+    const r = await formModal({ title: "📑 " + tt("Conferir o que foi lido", "Check what was read", "Revisar lo que se leyó") + (n > 1 ? " (" + (i + 1) + "/" + n + ")" : ""), fields, values, okText: "💾 " + tt("Salvar", "Save", "Guardar") });
+    if (!r) return false;
+    if (r._carro && DB.get("places", r._carro)) return this.noCarro(r._carro, r, lo, x.f && r._guardar ? x.f : null);
+    let extra = null;
+    if (x.f && r._guardar) {
+      try { const fid = await Files.save(new File([x.f], x.f.name || "contrato.pdf", { type: x.f.type }), { encrypt: true, vis: "restrito", raw: /pdf/.test(x.f.type) }); if (fid) extra = { files: [fid] }; }
+      catch (e) { toast(tt("Não consegui guardar o arquivo: ", "Couldn't save the file: ", "No he podido guardar el archivo: ") + ((e && e.message) || e), 6000); }
+    }
+    return !!(await this._gravar(null, r, aberto, null, extra));
+  },
+  /* RN-6: a apólice de um carro atualiza a ficha do seguro DELE (um lugar só, nenhum contrato a mais); o seguro de antes, se era
+     outro (outra seguradora ou outra vigência), vira um contrato encerrado "trocado por outro" nos Arquivados */
+  async noCarro(id, r, lo, f) {
+    const c = DB.get("places", id), old = (c && c.seguro) || {}, sec = r._sec || {};
+    const txt = (v, n) => String(v == null ? "" : v).trim().slice(0, n), dt = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : "");
+    const novo = { seguradora: txt(r.empresa, 120), inicio: dt(r.inicio), fim: dt(r.fim), assist: txt(r.telefones, 2000) };
+    if (sec.coberturas) novo.coberturas = txt(sec.coberturas, 3000);
+    if (sec.corretorNome || sec.corretorTel || sec.corretorEmail) novo.corretor = { nome: txt(sec.corretorNome, 120), tel: txt(sec.corretorTel, 40), email: txt(sec.corretorEmail, 120) };
+    const fq = parseFloat(String(lo.franquia || "").replace(/\./g, "").replace(",", ".")); if (fq > 0) novo.franquia = fq;
+    const trocou = !!(old.seguradora || old.fim) && (old.fim !== novo.fim || norm(old.seguradora) !== norm(novo.seguradora));
+    try {
+      if (trocou) {
+        const cp = await this._copia("carro", id);
+        if (cp) {
+          const csec = cp._sec; delete cp._sec;
+          cp.estado = "encerrado"; cp.encerrado = { em: novo.inicio ? addDays(novo.inicio, -1) : today(), como: "trocado", obs: "" };
+          cp.hist = [{ em: new Date().toISOString(), por: S.meId || null, acao: "encerrou", como: "trocado" }];
+          const sv = await DB.put("contratos", cp);
+          if (sv && csec && S.vaultKey) { try { const vid = await this.guardarSegredo(sv, csec); if (vid) await DB.put("contratos", Object.assign({}, DB.get("contratos", sv.id), { vaultId: vid })); } catch (e) {} }
+        }
+      }
+      const seg = Object.assign({}, trocou ? { bonus: old.bonus, app: old.app } : old);
+      Object.keys(novo).forEach((k) => { if (novo[k] !== "" && novo[k] != null) seg[k] = novo[k]; });
+      Object.keys(seg).forEach((k) => seg[k] === undefined && delete seg[k]);
+      await DB.put("places", Object.assign({}, DB.get("places", id), { seguro: seg }));
+      if (sec.number && S.vaultKey) {
+        const atual = DB.get("places", id), sc = await Cars.segredo(atual);
+        if (!sc || !sc._falta) { const vid = await Cars.guardarSegredo(atual, Object.assign({}, sc || {}, { number: txt(sec.number, 60) })); if (vid && atual.vaultId !== vid) await DB.put("places", Object.assign({}, DB.get("places", id), { vaultId: vid })); }
+      }
+      if (f) {
+        const fid = await Files.save(new File([f], f.name || "apolice.pdf", { type: f.type }), { encrypt: true, vis: "restrito", raw: /pdf/.test(f.type) });
+        if (fid) await DB.put("docs", { title: tt("Apólice do seguro", "Insurance policy", "Póliza del seguro") + " — " + (c.name || ""), type: "seguro", owner: "", issuer: novo.seguradora, expires: novo.fim, veiculo: id, files: [fid], secure: true, vis: "restrito", tags: [tt("carro", "car"), tt("seguro", "insurance")] });
+      }
+    } catch (e) { toast(tt("Não consegui salvar: ", "Couldn't save: ", "No he podido guardarlo: ") + ((e && e.message) || e), 6000); return false; }
+    toast("✓ " + tt("Seguro do carro atualizado", "Car insurance updated", "Seguro del coche actualizado") + (trocou ? " · " + tt("o anterior foi para os 🗄 Arquivados", "the previous one went to 🗄 Archived", "el anterior fue a 🗄 Archivados") : "") + ".", 5000);
+    if (S.route.tab === "docs" || S.route.tab === "cars") render();
+    return true;
+  }
+});
+ACT["ctr.ler"] = () => Contratos.lerArquivos();
 ACT["ctr.novo"] = () => Contratos.editar(null);
 ACT["ctr.ver"] = (d) => Contratos.ver(d.id);
 ACT["ctr.encerrar"] = (d) => { closeModals(); Contratos.encerrar(d.fonte || "contrato", d.id); };
@@ -18742,15 +18951,18 @@ const Caixa = {
     if (this.ehJson(a)) return Rec.ok("garantias") ? "lista" : "fora";
     if (!this.ehLegivel(a)) return "fora";
     const txt = (m.assunto + " " + a.name).toLowerCase();
+    if (this.contratoOk() && /ap[oó]lice|seguro|contrato|plano de sa[uú]de|proposta|vig[eê]ncia/.test(txt)) return "contrato";
     if (Cars.list().length && Rec.ok("cars", "vida") && /carro|ve[ií]culo|oficina|revis[aã]o|mec[aâ]nic|funilaria|pneu|[oó]leo|ordem de servi[cç]o|\bos\b/.test(txt)) return "carro";
     return Rec.ok("garantias") ? "equip" : "fora";
   },
+  contratoOk() { return Rec.ok("docs", "contratos") && Contratos.pode(); },
   opcoes(a) {
     const o = [];
     if (this.ehJson(a)) { if (Rec.ok("garantias")) o.push(["lista", "📋 " + tt("Lista pronta de equipamentos", "Ready-made equipment list", "Lista de aparatos lista")]); }
     else if (this.ehLegivel(a)) {
       if (Rec.ok("garantias")) o.push(["equip", "🧾 " + tt("Equipamento: nota ou bilhete", "Equipment: invoice or certificate", "Aparato: factura o certificado")]);
       if (Cars.list().length && Rec.ok("cars", "vida")) o.push(["carro", "🚗 " + tt("Carro: nota ou orçamento", "Car: invoice or quote", "Coche: factura o presupuesto")]);
+      if (this.contratoOk()) o.push(["contrato", "📑 " + tt("Contrato ou apólice", "Contract or policy", "Contrato o póliza")]);
     }
     o.push(["fora", "⏭️ " + tt("Deixar de fora", "Leave it out", "Dejar fuera")]);
     return o;
@@ -18882,7 +19094,7 @@ const Caixa = {
         for (let i = 0; i < ler.length; i++) {
           const x = ler[i], fl = (p, t) => fala((i + (p || 0)) / ler.length, t);
           fl(0, tt("Lendo ", "Reading ", "Leyendo ") + (ler.length > 1 ? (i + 1) + "/" + ler.length : tt("o anexo", "the attachment", "el adjunto")) + "…");
-          x.lido = x.d === "carro" ? await Vida._lerTexto([x.f], c, (p, t) => fl(p, t), parou) : await Garantias._lerUm(x.f, fl, parou);
+          x.lido = x.d === "carro" ? await Vida._lerTexto([x.f], c, (p, t) => fl(p, t), parou) : x.d === "contrato" ? await Contratos._lerUm(x.f, fl, parou) : await Garantias._lerUm(x.f, fl, parou);
         }
         return { n: ler.length };
       };
@@ -18898,6 +19110,7 @@ const Caixa = {
         let ok = false;
         if (x.d === "lista") { const r = await Garantias.importar(x.f); ok = r === true || r === "ja"; }
         else if (x.d === "carro") ok = !!(await Vida.editar(carId, null, x.lido, [x.f], { guardarOpcional: true, docs: /^docs@/.test(m.para) }));
+        else if (x.d === "contrato") ok = !!(await Contratos.conferir({ f: x.f, lido: x.lido, guardar: false }, i, ler.length));
         else ok = !!(await Garantias.conferir({ f: x.f, hash: await Batch.hash(x.f), lido: x.lido, guardar: false }, i, ler.length, ""));
         if (x.d !== "lista") i++;
         x.f = null; x.lido = null;

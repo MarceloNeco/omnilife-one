@@ -11,6 +11,8 @@
    K2 (estado, encerrar, arquivados, venceu, avisos, busca, item de outra tela):
      K2a CA-10 encerrar com data e motivo · K2b RN-15 Arquivados com busca · K2c desarquivar · K2d CA-11 "Venceu: renovou ou encerrou?"
      K2e CA-3 avisos 30/7 dias (🔔 e Agenda) · K2f CA-12 🔍 acha o arquivado · K2g RN-17 encerrar item de outra tela · K2h EN
+   K3 (o leitor): K3a CA-4 modelo SUSEP no aparelho · K3b mascarar · K3c IA só se faltar, mascarada · K3d conferir e salvar ("Guardar" desmarcado)
+     K3e CA-5 apólice de carro atualiza a ficha e arquiva a anterior · K3f RN-9/CA-7 botão e destino na 📬 caixa
    Uso: node teste/rodar.js */
 const { criarConferir, abrirApp, iniciar, terminar } = require('./_base');
 const { falhas, conferir } = criarConferir();
@@ -242,6 +244,93 @@ const NUM = 'AP-000-MENTIRA-77', VALOR = '1234,56';
   await p.evaluate(() => setLang('en')); await p.waitForTimeout(400);
   conferir(/Archived contracts/.test(await texto()), 'K2h. EN: "Archived contracts"');
   await p.evaluate(() => setLang('pt'));
+
+  /* ======================= K3: o leitor de apólice (modelo SUSEP, textos de mentira) ======================= */
+  const AUTO = ['SEGURADORA EXEMPLO SEGUROS S.A. - CNPJ 00.000.000/0001-00', 'APÓLICE DE SEGURO AUTOMÓVEL', 'Apólice nº 0531.77.000123-4', 'Segurado: FULANO DE MENTIRA', 'CPF: 123.456.789-09',
+    'Veículo: Modelo Exemplo 1.0 Placa: ABC1D23 Chassi: 9BWZZZ377VT004251', 'Vigência: das 24h de 10/01/2026 às 24h de 10/01/2027', 'Coberturas', 'Casco (colisão, incêndio e roubo): 100% da tabela FIPE',
+    'Danos materiais a terceiros: R$ 100.000,00', 'Danos corporais a terceiros: R$ 100.000,00', 'Franquia básica: R$ 3.500,00', 'Prêmio total: R$ 2.345,67', 'Forma de pagamento: 10 x R$ 234,57',
+    'Corretor: Corretora Exemplo Ltda - SUSEP 12345', 'Tel (11) 3333-4444 corretora@exemplo.com.br', 'Assistência 24h: 0800 123 4567', 'Sinistro: 0800 765 4321'].join('\n');
+  const VIDA = ['VIDA EXEMPLO SEGUROS S.A.', 'SEGURO DE VIDA INDIVIDUAL', 'Apólice nº 7700.12.345678', 'Segurado: BELTRANO DE MENTIRA', 'Vigência: 01/02/2026 a 01/02/2027', 'Coberturas',
+    'Morte: R$ 200.000,00', 'Invalidez permanente por acidente: R$ 100.000,00', 'Prêmio total: R$ 1.200,00', 'Central de atendimento: 0800 555 1234'].join('\n');
+
+  console.log('\n— K3a: o leitor do aparelho');
+  const k3a = await p.evaluate((t) => Contratos.local(t), AUTO);
+  conferir(k3a.tipo === 'seguro_carro' && k3a.empresa === 'SEGURADORA EXEMPLO SEGUROS S.A.', 'K3a. tipo (seguro de carro) e seguradora (' + k3a.tipo + ' | ' + k3a.empresa + ')');
+  conferir(k3a.inicio === '2026-01-11' && k3a.fim === '2027-01-10', 'K3a. vigência "das 24h de X": começa no dia seguinte (' + k3a.inicio + ' → ' + k3a.fim + ')');
+  conferir(k3a.sec.number === '0531.77.000123-4' && k3a.sec.valor === 'R$ 2.345,67' && k3a.sec.parcelas === '10 x R$ 234,57', 'K3a. número, prêmio e parcelas (' + JSON.stringify([k3a.sec.number, k3a.sec.valor, k3a.sec.parcelas]) + ')');
+  conferir(/Casco/.test(k3a.sec.coberturas) && /Danos materiais/.test(k3a.sec.coberturas) && /Franquia: R\$ 3\.500,00/.test(k3a.sec.coberturas) && k3a.franquia === '3.500,00' && !/Prêmio/.test(k3a.sec.coberturas), 'K3a. coberturas e franquia (' + JSON.stringify(k3a.sec.coberturas) + ')');
+  conferir(k3a.sec.corretorNome === 'Corretora Exemplo Ltda' && k3a.sec.corretorTel === '(11) 3333-4444' && k3a.sec.corretorEmail === 'corretora@exemplo.com.br', 'K3a. corretor: nome, telefone e e-mail (' + JSON.stringify([k3a.sec.corretorNome, k3a.sec.corretorTel, k3a.sec.corretorEmail]) + ')');
+  conferir(k3a.telefones === 'Assistência 24h: 0800 123 4567\nSinistro: 0800 765 4321', 'K3a. telefones de assistência e sinistro, sem o do corretor (' + JSON.stringify(k3a.telefones) + ')');
+  const k3a2 = await p.evaluate((t) => Contratos.local(t), VIDA);
+  conferir(k3a2.tipo === 'seguro_vida' && k3a2.empresa === 'VIDA EXEMPLO SEGUROS S.A.' && k3a2.inicio === '2026-02-01' && k3a2.fim === '2027-02-01' && /Morte/.test(k3a2.sec.coberturas) && k3a2.telefones === 'Central de atendimento: 0800 555 1234', 'K3a. seguro de vida: tipo, seguradora, vigência sem "24h", coberturas e central (' + JSON.stringify(k3a2) + ')');
+
+  console.log('\n— K3b: mascarar');
+  const k3b = await p.evaluate((t) => Contratos.mascarar(t), AUTO);
+  conferir(!/123\.456\.789-09/.test(k3b) && !/ABC1D23/.test(k3b) && !/9BWZZZ377VT004251/.test(k3b) && !/FULANO/.test(k3b), 'K3b. para a IA, sem CPF, placa, chassi e o nome do segurado');
+  conferir(/SEGURADORA EXEMPLO/.test(k3b) && /Danos materiais/.test(k3b), 'K3b. a seguradora e as coberturas ficam');
+
+  console.log('\n— K3c: a IA só quando falta algo');
+  const k3c = await p.evaluate(async (a) => {
+    const o = { on: AI.on, ask0: AI.ask0, can: Net.canAI, ocr: OCR.read }; window.__iaPr = [];
+    AI.on = () => true; Net.canAI = () => true; AI.ask0 = async (pr) => { window.__iaPr.push(pr); return { tipo: 'seguro_vida', seguradora: 'IA Exemplo', inicio: '2026-05-01', fim: '2027-05-01', coberturas: ['Morte: R$ 50.000,00'], corretor: { nome: 'Corretor IA', tel: '(11) 4444-5555', email: 'x@y.com' }, assistencia: [{ nome: 'Central', tel: '0800 111 0000' }] }; };
+    const fot = new File([new Uint8Array([1, 2, 3])], 'apolice.jpg', { type: 'image/jpeg' }), nada = () => {};
+    try {
+      OCR.read = async () => a.auto; const cheio = await Contratos._lerUm(fot, nada, nada); const n1 = window.__iaPr.length;
+      OCR.read = async () => 'Apólice nº 9988776655\nSegurado: CICRANO DE MENTIRA CPF 987.654.321-00\nPlaca: XYZ9A87\nSeguro de vida em grupo'; const fraco = await Contratos._lerUm(fot, nada, nada);
+      return { n1, n2: window.__iaPr.length, pr: window.__iaPr.slice(-1)[0] || '', cheio, fraco };
+    } finally { AI.on = o.on; AI.ask0 = o.ask0; Net.canAI = o.can; OCR.read = o.ocr; }
+  }, { auto: AUTO });
+  conferir(k3c.n1 === 0 && k3c.cheio.empresa === 'SEGURADORA EXEMPLO SEGUROS S.A.' && !k3c.cheio.daIA.length, 'K3c. leitura completa no aparelho: a IA NÃO é chamada');
+  conferir(k3c.n2 === 1 && !/987\.654\.321-00/.test(k3c.pr) && !/XYZ9A87/.test(k3c.pr) && !/CICRANO/.test(k3c.pr), 'K3c. faltou algo: a IA completa, com o texto mascarado (sem CPF, placa e nome)');
+  conferir(k3c.fraco.empresa === 'IA Exemplo' && k3c.fraco.fim === '2027-05-01' && /Morte/.test(k3c.fraco.sec.coberturas) && k3c.fraco.sec.number === '9988776655' && k3c.fraco.daIA.includes('fim'), 'K3c. o que faltou vem da IA (marcado); o número só do aparelho');
+
+  console.log('\n— K3d: conferir e salvar (seguro de vida)');
+  const n3d = await p.evaluate(() => DB.raw('contratos').length);
+  await p.evaluate((t) => { window.__k3f = new File([new TextEncoder().encode('%PDF-1.4 de mentira')], 'apolice-vida.pdf', { type: 'application/pdf' }); Contratos.conferir({ f: window.__k3f, lido: Contratos.local(t), guardar: false }, 0, 1).then((x) => { window.__k3d = x; }); }, VIDA);
+  await dlg('[name="nome"]');
+  const pre3 = await p.evaluate(() => { const q = (n) => document.querySelector('dialog[open] [name="' + n + '"]'); return { nome: q('nome').value, empresa: q('empresa').value, fim: q('fim').value, num: q('_sec.number').value, cob: q('_sec.coberturas').value, guardar: q('_guardar').checked, carro: !!q('_carro') }; });
+  conferir(pre3.empresa === 'VIDA EXEMPLO SEGUROS S.A.' && pre3.fim === '2027-02-01' && pre3.num === '7700.12.345678' && /Morte/.test(pre3.cob) && /Seguro de vida/.test(pre3.nome), 'K3d. a conferência abre preenchida (também o que fica trancado) (' + JSON.stringify(pre3) + ')');
+  conferir(pre3.guardar === false && !pre3.carro, 'K3d. "Guardar este arquivo" vem desmarcado; seguro de vida não pergunta carro');
+  conferir(await p.evaluate((n) => DB.raw('contratos').length === n, n3d), 'K3d. antes do Salvar nada é gravado');
+  await okDlg();
+  const k3d = await p.evaluate(async () => { const c = DB.raw('contratos').find((x) => x.empresa === 'VIDA EXEMPLO SEGUROS S.A.'); const o = c && c.vaultId ? await Vault.decObj(DB.col('vault').get(c.vaultId).enc) : {}; return { c, o, ok: window.__k3d }; });
+  conferir(!!k3d.c && k3d.c.tipo === 'seguro_vida' && k3d.c.estado === 'ativo' && !(k3d.c.files || []).length && k3d.o.number === '7700.12.345678' && k3d.ok === true, 'K3d. salvou o contrato, o número trancado e sem o arquivo');
+  await p.evaluate(() => { Contratos.conferir({ f: window.__k3f, lido: { tipo: 'outro', empresa: 'Outra Exemplo' }, guardar: false }, 0, 1); });
+  await dlg('[name="_guardar"]'); await p.check('dialog[open] [name="_guardar"]'); await okDlg();
+  const k3d2 = await p.evaluate(() => { const c = DB.raw('contratos').find((x) => x.empresa === 'Outra Exemplo'); const f = c && (c.files || [])[0] ? DB.get('files', c.files[0]) : null; return { n: c ? (c.files || []).length : -1, vis: f && f.vis, enc: f && !!f.enc }; });
+  conferir(k3d2.n === 1 && k3d2.vis === 'restrito' && k3d2.enc, 'K3d. com "Guardar": o arquivo fica junto, trancado (' + JSON.stringify(k3d2) + ')');
+
+  console.log('\n— K3e: apólice de carro atualiza a ficha do carro');
+  await p.evaluate((id) => DB.put('places', Object.assign({}, DB.get('places', id), { seguro: { seguradora: 'Antiga Exemplo', inicio: '2025-01-10', fim: '2026-01-10', bonus: 5 } })), ids.car);
+  const n3e = await p.evaluate(() => DB.raw('contratos').filter((c) => Contratos.ativo(c)).length);
+  await p.evaluate((t) => { Contratos.conferir({ f: null, lido: Contratos.local(t), guardar: false }, 0, 1).then((x) => { window.__k3e = x; }); }, AUTO);
+  await dlg('[name="_carro"]');
+  conferir(await p.evaluate((id) => document.querySelector('dialog[open] [name="_carro"]').value === id, ids.car), 'K3e. seguro de carro: pergunta qual carro (com um carro só, já vem escolhido)');
+  await okDlg();
+  const k3e = await p.evaluate(async (id) => {
+    const c = DB.get('places', id), arq = DB.raw('contratos').filter((x) => x.origem === 'carro:' + id && x.empresa === 'Antiga Exemplo'), sc = await Cars.segredo(c);
+    return { s: c.seguro, arq, ativos: DB.raw('contratos').filter((x) => Contratos.ativo(x)).length, num: sc && sc.number, ok: window.__k3e };
+  }, ids.car);
+  conferir(k3e.s.seguradora === 'SEGURADORA EXEMPLO SEGUROS S.A.' && k3e.s.inicio === '2026-01-11' && k3e.s.fim === '2027-01-10' && /Casco/.test(k3e.s.coberturas) && /Assistência 24h/.test(k3e.s.assist) && k3e.s.corretor.nome === 'Corretora Exemplo Ltda' && k3e.s.franquia === 3500 && k3e.s.bonus === 5,
+    'K3e. a ficha do seguro do carro foi atualizada (seguradora, vigência, coberturas, assistência, corretor, franquia; a classe de bônus fica) (' + JSON.stringify(k3e.s) + ')');
+  conferir(k3e.num === '0531.77.000123-4', 'K3e. o número da apólice foi trancado no item do carro');
+  conferir(k3e.arq.length === 1 && k3e.arq[0].estado === 'encerrado' && k3e.arq[0].encerrado.como === 'trocado' && k3e.arq[0].encerrado.em === '2026-01-10', 'K3e. o seguro de antes virou um contrato encerrado "trocado por outro" (' + JSON.stringify(k3e.arq.map((x) => x.encerrado)) + ')');
+  conferir(k3e.ativos === n3e && k3e.ok === true, 'K3e. nenhum contrato ativo a mais (um lugar só)');
+  await p.evaluate((t) => { Contratos.conferir({ f: null, lido: Contratos.local(t), guardar: false }, 0, 1); }, AUTO);
+  await dlg('[name="_carro"]'); await okDlg();
+  conferir(await p.evaluate((id) => DB.raw('contratos').filter((x) => x.origem === 'carro:' + id && x.empresa === 'SEGURADORA EXEMPLO SEGUROS S.A.').length === 0, ids.car), 'K3e. ler a MESMA apólice de novo não arquiva nada');
+
+  console.log('\n— K3f: na tela e na 📬 caixa');
+  const k3f = await p.evaluate(() => {
+    const a = { name: 'apolice.pdf', type: 'application/pdf' }, m = { assunto: 'Sua apólice chegou' };
+    const r = { sug: Caixa.sugestao(m, a), op: Caixa.opcoes(a).map((x) => x[0]).join('/'), bt: (() => { const d = document.createElement('div'); d.innerHTML = Contratos.view(); return !!d.querySelector('[data-act="ctr.ler"]'); })() };
+    const r0 = S.role; S.role = 'membro'; r.membro = { op: Caixa.opcoes(a).map((x) => x[0]).join('/'), bt: (() => { const d = document.createElement('div'); d.innerHTML = Contratos.view(); return !!d.querySelector('[data-act="ctr.ler"]'); })() }; S.role = r0;
+    const sr = window.SolverRecursos; window.SolverRecursos = { ligado: (id) => id !== 'documentos.contratos' }; r.off = { sug: Caixa.sugestao(m, a), op: Caixa.opcoes(a).map((x) => x[0]).join('/') }; window.SolverRecursos = sr;
+    return r;
+  });
+  conferir(k3f.sug === 'contrato' && /contrato/.test(k3f.op) && k3f.bt, 'K3f. "apolice.pdf": a 📬 caixa sugere "📑 Contrato ou apólice"; a tela tem "📷 Ler apólice ou contrato" (' + JSON.stringify(k3f) + ')');
+  conferir(!/contrato/.test(k3f.membro.op) && !k3f.membro.bt, 'K3f. membro: sem o destino e sem o botão');
+  conferir(k3f.off.sug !== 'contrato' && !/contrato/.test(k3f.off.op), 'K3f. interruptor desligado: a caixa não oferece o destino (CA-7)');
 
   /* ---------- K1g: EN ---------- */
   await p.evaluate(() => setLang('en')); await abrir();

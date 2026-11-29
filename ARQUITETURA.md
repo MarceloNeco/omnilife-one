@@ -712,6 +712,24 @@ sem framework: HTML, CSS e JavaScript puros.
   `editThing` (a nota nova e o 🗑 escondido de criança num equipamento), a nota do item das Senhas, `legal()` (a frase da série e do
   manual) e o CSS `.gar` (filtros e caixinha). O `recursos-do-app.json` (`casa.garantias`) tem o nome e o "onde" novos.
   Teste: `teste/garantias-omni.js` (G1 a G8 e EQ1 a EQ5).
+- `Contratos` (2.31.0) — **📑 contratos e apólices, dentro de 🗂️ Documentos** (ficha `docs/specs/contratos.md`; rota `#/docs/contratos`,
+  segmento `Contratos.seg()` no topo de Documentos, interruptor `documentos.contratos`; sem item novo no ☰). Coleção nova `contratos`
+  (na nuvem; precisa do SQL `supabase/2026-11-29-omni-contratos.sql`, que acrescenta a coleção à regra `omni_docs_colecao_check`).
+  `deFora()` junta, sem copiar, o seguro de cada carro (`Cars`), o plano de saúde (`health`) e a garantia estendida (`things`);
+  tocar leva para lá (`ctr.ir`). Número, valores, coberturas e corretor ficam num item das Senhas da casa (`"cv_" + id`, restrito:
+  `segredo`/`guardarSegredo`); `pode()` = chefe ou responsável (só eles cadastram, editam, encerram e veem o trancado). `editar` usa
+  `campos()` + `_gravar()` (os mesmos da conferência da leitura). Estado `ativo`/`encerrado` com `encerrado:{em, como, obs}`
+  (`CT_COMO`) e `hist` (criou, encerrou, desarquivou, renovou); `encerrar(fonte, id)` (item de outra tela: `_copia` arquivada com
+  `origem` e `_tirarDeLa` pergunta se tira de lá; `_arquivou` esconde o original enquanto a vigência for a mesma), `desarquivar`,
+  `renovou` ("Venceu: renovou ou encerrou?"), `arqView()` (🗄 Arquivados com busca, `#/docs/contratos/arquivados`). Avisos:
+  `marcos()` (30 e 7 dias, 🔔 `Alerts`, celular `once("ctr-…")`) e `agenda()` (Agenda), só dos ativos desta tela e só para chefe e
+  responsável. 🔍 `Search` acha também os arquivados. Leitor (K3): `local()` (modelo da SUSEP: seguradora, nº, vigência com a regra
+  "das 24h", prêmio, parcelas, franquia, coberturas, corretor, assistência), `mascarar()` (Garantias + Vida: sem CPF, placa, chassi,
+  nomes), `_lerUm()` (PDF/foto no aparelho; a IA pelo `AI.ask0` só se `acertos < 3`, com o texto mascarado; `daIA`/`_juntar`: o número
+  e os valores só do aparelho), `lerArquivos()` (📷, senha do PDF pelos dados da família, `Fundo`), `conferir()` ("Guardar este
+  arquivo" desmarcado; seguro de carro pergunta qual carro) e `noCarro()` (atualiza `places.seguro` e o nº no item do carro; o seguro
+  de antes vira contrato encerrado "trocado"). A 📬 caixa ganhou o destino `contrato` (`Caixa.contratoOk/sugestao/opcoes/_lerUm`).
+  Nada vai ao MoneyTRIO. Ajuda `HELP.contratos` (`Contratos.AJUDA`). Teste `contratos-omni.js` (K1–K4) e `caixa-omni.js` C13.
 - `PonteMT` (2.30.0) — **💰 gastos → MoneyTRIO pela Ponte do servidor** (ficha `docs/specs/ponte-moneytrio.md`, Parte 1; formato confirmado pelo MoneyTRIO em 28/Nov/2026). `gasto(ref, d)` anota (ou corrige: o mesmo `ref`) e manda; `apagar(ref, jaFoi)` manda `acao:"apagar"`; `enviar()` (um por vez; relê a fila a cada item) só com chefe ou responsável na nuvem, Senhas da casa abertas, internet, fora da troca da chave e com a chave atual (como o `SaudeMT`); a fila e o que já foi (`env`, por ref) ficam em `localStorage` `omnilife.ponteMT.v1`. Refs: `compra:<id>` (`ShopImport.toMT`, `Shop.finish`), `manut:<id>:<data>` (`Maint.done`), `servico:<id>` (`Vida.editar`, `Vida.apagar`). `mostra()` decide se a caixinha "Enviar … para o MoneyTRIO" aparece. Categorias de carro: `MT_SUB_CARRO`/`mtSubCarro`/`mtSubOk` (lista do MoneyTRIO). Na troca da chave, `Giro.regastar` manda de novo com a chave nova o gasto ainda não lido antes de tirá-lo da fila. `Bridge` ficou só com a configuração (grupo/sub do mercado) e os preços de referência de antes; `ecossistema.ponte.v1` só é lido para listar os gastos antigos (`PonteMT.antigos`). Teste `ponte-mt-omni.js`.
 - `Caixa` (2.29.0) — **📬 a caixa de e-mails da família (omni@solverone.com.br, pelo motor-intake)**. Contrato: repositório
   `motor-intake`, `supabase/functions/intake-email/README.md`. Só **chefe ou responsável**, na nuvem e com conta (`Caixa.pode()`;

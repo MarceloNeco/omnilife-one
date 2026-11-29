@@ -33,4 +33,15 @@
 | `index.html` → `Contratos.seg()`, `SCREENS.docs` (`#/docs/contratos`) | contratos RN-13 | K1e |
 | `index.html` → `Rec.SUB["docs/contratos"]`, `Rec.ACT.ctr`; `recursos-do-app.json` "documentos.contratos" | contratos RN-12 | K1f |
 | `index.html` → `Contratos.view()` ("Vencem logo", 60 dias) | contratos seção 4 | K1a |
-| (K2 a K4, a construir) | contratos RN-4 a RN-10, RN-14 a RN-17, RN-19 | **sem teste** |
+| `index.html` → `Contratos.encerrar()`, `CT_COMO`, `_hist()` | contratos RN-14, RN-18 | K2a, K2d |
+| `index.html` → `Contratos.arqView()`, `arquivados()`, `desarquivar()`, `SCREENS.docs.after` (`#ctrq`) | contratos RN-15 | K2b, K2c |
+| `index.html` → `Contratos.renovou()`, o cartão "Venceu: renovou ou encerrou?" | contratos RN-16 | K2d |
+| `index.html` → `Contratos.marcos()`, `agenda()`; `Alerts.list`, o aviso do celular, `Agenda.occurrences`, `ev.edit` | contratos RN-4 | K2e |
+| `index.html` → `Contratos._copia()`, `_tirarDeLa()`, `_arquivou()` | contratos RN-17 | K2g |
+| `index.html` → `Search.sources()` (grupo "kt") | contratos RN-19 | K2f |
+| `index.html` → `Contratos.local()`, `mascarar()`, `prompt()`, `daIA()`, `_juntar()`, `_lerUm()` | contratos RN-5 | K3a, K3b, K3c |
+| `index.html` → `Contratos.noCarro()` | contratos RN-6 | K3e |
+| `index.html` → `Contratos.conferir()`, `lerArquivos()` (senha do PDF: `Caixa.senhaPdf`) | contratos RN-7, RN-8 | K3d (a senha: `teste/caixa-omni.js` C10b) |
+| `index.html` → `Caixa.contratoOk()`, `sugestao()`, `opcoes()`, `_lerUm()` (destino `contrato`) | contratos RN-9, RN-12 | K3f, `teste/caixa-omni.js` C13 |
+| (nada vai ao MoneyTRIO: não há chamada à Ponte no bloco) | contratos RN-10 | leitura do código |
+| `index.html` → `Contratos.AJUDA()`, `HELP.contratos`, `Rec.AJUDA.contratos` | contratos seção 7 (manual) | K4 |
