@@ -7082,6 +7082,7 @@ const Notify = {
       DB.all("docs").filter((d) => d.expires && diffDays(td, d.expires) <= 30 && diffDays(td, d.expires) >= 0).forEach((d) => this.once("doc-" + d.id + "-" + d.expires, "📄 " + d.title, tt("Vence em ", "Expires on ") + fmtDate(d.expires)));
       /* 🧾 garantias: uma vez por garantia, data e marco (os dois celulares avisam, nada é gravado) */
       try { Garantias.marcos(td).forEach((a) => this.once("gar-" + a.id + "-" + a.tipo + "-" + a.data + "-" + a.marco, "🧾 " + a.nome, a.txt)); } catch (e) {}
+      try { Contratos.marcos(td).forEach((a) => this.once("ctr-" + a.id + "-" + a.fim + "-" + a.marco, "📑 " + a.nome, a.txt)); } catch (e) {}
     }
     updateBadges();
   }
@@ -8351,6 +8352,7 @@ const Alerts = {
     DB.all("docs").filter((d) => d.expires && diffDays(td, d.expires) <= 60).forEach((d) => { const n = diffDays(td, d.expires); out.push({ level: n < 0 ? "bad" : "warn", ic: "📄", t: d.title + " (" + People.name(d.owner) + ") — " + (n < 0 ? tt("vencido", "expired") : tt("vence ", "expires ") + fmtDate(d.expires)), go: ["docs"] }); });
     /* 🧾 garantias: 30 e 7 dias antes do fim e o começo da estendida (try: a parte das garantias nunca derruba o 🔔) */
     try { Garantias.marcos(td).forEach((a) => out.push({ level: a.nivel, ic: "🧾", t: a.nome + ": " + a.txt, go: ["garantias", "ficha", a.id] })); } catch (e) {}
+    try { Contratos.marcos(td).forEach((a) => out.push({ level: a.nivel, ic: "📑", t: a.nome + ": " + a.txt, go: ["docs", "contratos"] })); } catch (e) {}
     if (!isChild()) Contacts.missing().slice(0, 6).forEach((m) => out.push({ level: "info", ic: "📇", t: m.msg, go: ["contacts", "list", m.id] }));
     try { Gov.alerts().concat(Grow.alerts()).forEach((a) => out.push(a)); } catch (e) {}
     try { Weather.alerts().forEach((a) => out.push(a)); } catch (e) {}
@@ -9920,6 +9922,7 @@ const Agenda = {
       Maint.list().forEach((m) => { if (m.next && m.next >= from && m.next <= to) out.push({ id: "mt-" + m.id, virtual: true, title: "🛠 " + m.title, date: m.next, cat: "casa", allDay: true }); });
       DB.all("docs").forEach((d) => { if (d.expires && d.expires >= from && d.expires <= to) out.push({ id: "dc-" + d.id, virtual: true, title: "📄 " + tt("Vence: ", "Expires: ") + d.title, date: d.expires, cat: "outro", allDay: true }); });
       try { Garantias.agenda(from, to).forEach((x) => out.push(x)); } catch (e) {}   /* 🧾 o fim da de fábrica e da estendida */
+      try { Contratos.agenda(from, to).forEach((x) => out.push(x)); } catch (e) {}   /* 📑 o fim dos contratos */
     }
     return out.sort((a, b) => (a.date + (a.time || "00:00")).localeCompare(b.date + (b.time || "00:00")));
   },
@@ -10628,7 +10631,7 @@ ACT["school.new"] = () => School.edit(null);
 ACT["school.photo"] = (d) => School.photo(!!d.cap, d.id || null);
 ACT["school.edit"] = (d) => School.edit(d.id || (School.cur() || {}).id || null);
 ACT["ev.new"] = () => editEvent();
-ACT["ev.edit"] = (d) => { if (!d.id) { const v = d.v || ""; if (v.startsWith("mt-")) { const m = DB.get("maint", v.slice(3)), f = m && Garantias.fichaDe(m); if (f) go(f[0], f[1], f[2]); else go("house", "maint"); } else if (v.startsWith("dc-")) go("docs"); else if (v.startsWith("bday-")) go("family"); else if (v.startsWith("gar-")) go("garantias", "ficha", v.slice(4, v.lastIndexOf("-"))); return; } const e = DB.get("events", d.id); if (e) editEvent(Object.assign({}, e)); };
+ACT["ev.edit"] = (d) => { if (!d.id) { const v = d.v || ""; if (v.startsWith("mt-")) { const m = DB.get("maint", v.slice(3)), f = m && Garantias.fichaDe(m); if (f) go(f[0], f[1], f[2]); else go("house", "maint"); } else if (v.startsWith("dc-")) go("docs"); else if (v.startsWith("bday-")) go("family"); else if (v.startsWith("gar-")) go("garantias", "ficha", v.slice(4, v.lastIndexOf("-"))); else if (v.startsWith("ctr-")) Contratos.ver(v.slice(4)); return; } const e = DB.get("events", d.id); if (e) editEvent(Object.assign({}, e)); };
 ACT["task.f"] = (d) => { S.taskF = d.v; render(); };
 ACT["task.new"] = async (d) => { const r = await formModal({ title: "＋ " + tt("Tarefa", "Task"), fields: taskFields(), values: { cat: "organizacao", repeat: "none", prio: "fyi", assignee: isChild() ? S.meId : ((d && d.to) || "") } }); if (r) await DB.put("tasks", Object.assign({ done: false, status: "aberta" }, r)); };
 ACT["task.edit"] = async (d) => {
@@ -15466,12 +15469,20 @@ const CT_TIPOS = () => [
   ["seguro_vida", "🛡", tt("Seguro de vida", "Life insurance", "Seguro de vida")],
   ["seguro_casa", "🏠", tt("Seguro da casa", "Home insurance", "Seguro del hogar")],
   ["seguro_outro", "🛡", tt("Outro seguro", "Other insurance", "Otro seguro")],
+  ["seguro_carro", "🚗", tt("Seguro do carro", "Car insurance", "Seguro del coche")],
+  ["garantia_est", "🧾", tt("Garantia estendida", "Extended warranty", "Garantía extendida")],
   ["plano_saude", "🏥", tt("Plano de saúde", "Health plan", "Plan de salud")],
   ["aluguel", "🔑", tt("Aluguel", "Rental", "Alquiler")],
   ["servico", "🧰", tt("Serviço", "Service", "Servicio")],
   ["compra", "🛒", tt("Compra", "Purchase", "Compra")],
   ["financiamento", "🏦", tt("Financiamento", "Financing", "Financiación")],
   ["outro", "📄", tt("Outro contrato", "Other contract", "Otro contrato")]
+];
+/* RN-14: como terminou (distrato = acordo das duas partes; plano e seguro = cancelamento; financiamento = quitação) */
+const CT_COMO = () => [
+  ["venceu", tt("Venceu", "Expired", "Venció")], ["cancelei", tt("Cancelei", "I canceled", "Lo cancelé")], ["empresa", tt("A empresa cancelou", "The company canceled", "La empresa lo canceló")],
+  ["distrato", tt("Distrato (acordo das duas partes)", "Mutual termination (agreement)", "Rescisión de mutuo acuerdo")], ["quitado", tt("Quitado", "Paid off", "Liquidado")],
+  ["trocado", tt("Trocado por outro", "Replaced by another", "Sustituido por otro")], ["outro", tt("Outro motivo", "Other reason", "Otro motivo")]
 ];
 const CT_SEC = ["number", "valor", "parcelas", "coberturas", "corretorNome", "corretorTel", "corretorEmail"];
 const Contratos = {
@@ -15482,20 +15493,25 @@ const Contratos = {
     return '<div class="seg">' + [["", "🗂️ " + tt("Documentos", "Documents", "Documentos")], ["contratos", "📑 " + tt("Contratos", "Contracts", "Contratos")]].map((s) => '<button class="' + (at === s[0] ? "active" : "") + '" data-act="go" data-tab="docs" data-sub="' + s[0] + '">' + s[1] + "</button>").join("") + "</div>";
   },
   tipo(id) { const x = CT_TIPOS().find((t) => t[0] === id) || CT_TIPOS()[CT_TIPOS().length - 1]; return { ic: x[1], t: x[2] }; },
-  grupo(tipo) { return /^seguro/.test(tipo) ? "seguro" : tipo === "plano_saude" ? "plano" : "contrato"; },
+  grupo(tipo) { return /^seguro/.test(tipo) ? "seguro" : tipo === "plano_saude" ? "plano" : tipo === "garantia_est" ? "garantia" : "contrato"; },
+  como(id) { const x = CT_COMO().find((c) => c[0] === id); return x ? x[1] : ""; },
+  ativo(c) { return (c.estado || "ativo") === "ativo"; },
+  arquivados() { return this.proprios().filter((c) => !this.ativo(c)).sort((a, b) => String((b.encerrado || {}).em || "").localeCompare(String((a.encerrado || {}).em || ""))); },
+  /* RN-17: a cópia arquivada de um item de outra tela esconde o original enquanto a vigência for a mesma (renovou lá = volta) */
+  _arquivou(fonte, id, fim) { return this.proprios().some((c) => !this.ativo(c) && c.origem === fonte + ":" + id && (c.fim || "") === (fim || "")); },
   proprios() { return DB.all("contratos").filter(canSee); },
   /* RN-1: o que mora em outras telas, só lido */
   deFora() {
     const out = [];
-    Cars.list().forEach((c) => { const s = c.seguro || {}; if (s.seguradora || s.fim) out.push({ fonte: "carro", id: c.id, ic: "🚗", nome: tt("Seguro do carro", "Car insurance", "Seguro del coche") + " — " + (c.name || ""), empresa: s.seguradora || "", fim: s.fim || "", grupo: "seguro" }); });
-    People.list().forEach((p) => { const h = DB.get("health", p.id), pl = (h && h.plan) || {}; if (pl.operator || pl.valid) out.push({ fonte: "saude", id: p.id, ic: "🏥", nome: tt("Plano de saúde", "Health plan", "Plan de salud") + " — " + People.name(p.id), empresa: pl.operator || "", fim: pl.valid || "", grupo: "plano" }); });
+    Cars.list().forEach((c) => { const s = c.seguro || {}; if ((s.seguradora || s.fim) && !this._arquivou("carro", c.id, s.fim)) out.push({ fonte: "carro", id: c.id, ic: "🚗", nome: tt("Seguro do carro", "Car insurance", "Seguro del coche") + " — " + (c.name || ""), empresa: s.seguradora || "", fim: s.fim || "", grupo: "seguro" }); });
+    People.list().forEach((p) => { const h = DB.get("health", p.id), pl = (h && h.plan) || {}; if ((pl.operator || pl.valid) && !this._arquivou("saude", p.id, pl.valid)) out.push({ fonte: "saude", id: p.id, ic: "🏥", nome: tt("Plano de saúde", "Health plan", "Plan de salud") + " — " + People.name(p.id), empresa: pl.operator || "", fim: pl.valid || "", grupo: "plano" }); });
     DB.all("things").filter(canSee).forEach((t) => {
       const e = t.garantia && t.garantia.estendida;
-      if (e && e.tem === "sim" && e.cancelada !== true && (e.fim || e.seguradora)) out.push({ fonte: "garantia", id: t.id, ic: "🧾", nome: tt("Garantia estendida", "Extended warranty", "Garantía extendida") + " — " + (t.name || ""), empresa: typeof e.seguradora === "string" ? e.seguradora : "", fim: e.fim || "", grupo: "garantia" });
+      if (e && e.tem === "sim" && e.cancelada !== true && (e.fim || e.seguradora) && !this._arquivou("garantia", t.id, e.fim)) out.push({ fonte: "garantia", id: t.id, ic: "🧾", nome: tt("Garantia estendida", "Extended warranty", "Garantía extendida") + " — " + (t.name || ""), empresa: typeof e.seguradora === "string" ? e.seguradora : "", fim: e.fim || "", grupo: "garantia" });
     });
     return out;
   },
-  ativos() { return this.proprios().filter((c) => (c.estado || "ativo") === "ativo").map((c) => ({ fonte: "contrato", id: c.id, ic: this.tipo(c.tipo).ic, nome: c.nome || this.tipo(c.tipo).t, empresa: c.empresa || "", fim: c.fim || "", grupo: this.grupo(c.tipo) })); },
+  ativos() { return this.proprios().filter((c) => this.ativo(c)).map((c) => ({ fonte: "contrato", id: c.id, ic: this.tipo(c.tipo).ic, nome: c.nome || this.tipo(c.tipo).t, empresa: c.empresa || "", fim: c.fim || "", grupo: this.grupo(c.tipo) })); },
   todos() { return this.deFora().concat(this.ativos()); },
   /* "vale até …" / "venceu …", com "em N dias" quando faltam até 60 */
   vigTxt(fim) {
@@ -15506,21 +15522,128 @@ const Contratos = {
   },
   linha(x) {
     return '<div class="li click" data-act="ctr.ir" data-fonte="' + x.fonte + '" data-id="' + esc(x.id) + '"><div class="ico">' + x.ic + '</div><div class="main"><div class="t">' + esc(x.nome) + '</div><div class="s">' +
-      esc([x.empresa, this.vigTxt(x.fim)].filter(Boolean).join(" · ")) + "</div></div></div>";
+      esc([x.empresa, this.vigTxt(x.fim)].filter(Boolean).join(" · ")) + "</div></div>" +
+      (x.fonte !== "contrato" && this.pode() ? '<button class="btn ghost xs" data-act="ctr.encerrar" data-fonte="' + x.fonte + '" data-id="' + esc(x.id) + '" aria-label="' + tt("Encerrar e arquivar", "End and archive", "Terminar y archivar") + '">🗄</button>' : "") + "</div>";
   },
   view() {
     const L = this.todos(), hj = today();
     let h = this.seg("contratos") + '<div class="pagehead"><div><h1>📑 ' + tt("Contratos e apólices", "Contracts & policies", "Contratos y pólizas") + '</h1><div class="sub">' +
       tt("Seguros, planos de saúde, garantias estendidas e contratos da família: até quando vale, o que cobre e para quem ligar.", "The family's insurance, health plans, extended warranties and contracts: how long they last, what they cover and who to call.", "Seguros, planes de salud, garantías extendidas y contratos de la familia: hasta cuándo valen, qué cubren y a quién llamar.") + "</div></div>" +
       (this.pode() ? '<button class="btn" data-act="ctr.novo">＋ ' + tt("Novo", "New", "Nuevo") + "</button>" : "") + "</div>";
-    const logo = L.filter((x) => x.fim && diffDays(hj, x.fim) <= 60).sort((a, b) => a.fim.localeCompare(b.fim));
+    const venceu = this.pode() ? this.proprios().filter((c) => this.ativo(c) && c.fim && c.fim < hj) : [];
+    if (venceu.length) h += '<div class="card warnc"><h3>⌛ ' + tt("Venceu: renovou ou encerrou?", "Expired: renewed or ended?", "Venció: ¿lo renovaste o terminó?") + '</h3><div class="list">' + venceu.map((c) =>
+      '<div class="li"><div class="ico">' + this.tipo(c.tipo).ic + '</div><div class="main"><div class="t">' + esc(c.nome || this.tipo(c.tipo).t) + '</div><div class="s">' + esc(this.vigTxt(c.fim)) + '</div></div><div class="row nw"><button class="btn xs" data-act="ctr.renovou" data-id="' + esc(c.id) + '">🔄 ' + tt("Renovou", "Renewed", "Se renovó") + '</button><button class="btn ghost xs" data-act="ctr.encerrar" data-fonte="contrato" data-id="' + esc(c.id) + '">🗄 ' + tt("Encerrou", "Ended", "Terminó") + "</button></div></div>").join("") + "</div></div>";
+    const logo = L.filter((x) => x.fim && diffDays(hj, x.fim) <= 60 && !(x.fonte === "contrato" && x.fim < hj && this.pode())).sort((a, b) => a.fim.localeCompare(b.fim));
     if (logo.length) h += '<div class="card warnc"><h3>⏳ ' + tt("Vencem logo", "Expiring soon", "Vencen pronto") + '</h3><div class="list">' + logo.map((x) => this.linha(x)).join("") + "</div></div>";
-    if (!L.length) return h + '<div class="card"><div class="empty"><div class="e">📑</div>' + tt("Nenhum contrato ainda. Toque em ＋ Novo, ou cadastre o seguro do carro, o plano de saúde e as garantias: eles aparecem aqui sozinhos.", "No contracts yet. Tap ＋ New, or add the car insurance, the health plan and warranties: they show up here on their own.", "Ningún contrato aún. Toca ＋ Nuevo, o registra el seguro del coche, el plan de salud y las garantías: aparecen aquí solos.") + "</div></div>";
+    const nArq = this.arquivados().length;
+    const arqBt = nArq ? '<div class="row" style="margin:8px 0"><button class="btn ghost" data-act="go" data-tab="docs" data-sub="contratos" data-arg="arquivados">🗄 ' + tt("Arquivados", "Archived", "Archivados") + " (" + nArq + ")</button></div>" : "";
+    if (!L.length) return h + arqBt + '<div class="card"><div class="empty"><div class="e">📑</div>' + tt("Nenhum contrato ainda. Toque em ＋ Novo, ou cadastre o seguro do carro, o plano de saúde e as garantias: eles aparecem aqui sozinhos.", "No contracts yet. Tap ＋ New, or add the car insurance, the health plan and warranties: they show up here on their own.", "Ningún contrato aún. Toca ＋ Nuevo, o registra el seguro del coche, el plan de salud y las garantías: aparecen aquí solos.") + "</div></div>";
     [["seguro", "🛡", tt("Seguros", "Insurance", "Seguros")], ["plano", "🏥", tt("Planos de saúde", "Health plans", "Planes de salud")], ["garantia", "🧾", tt("Garantias estendidas", "Extended warranties", "Garantías extendidas")], ["contrato", "📄", tt("Contratos", "Contracts", "Contratos")]].forEach(([g, ic, nome]) => {
       const xs = L.filter((x) => x.grupo === g).sort((a, b) => String(a.nome).localeCompare(b.nome));
       if (xs.length) h += '<div class="card"><h3>' + ic + " " + nome + '</h3><div class="list">' + xs.map((x) => this.linha(x)).join("") + "</div></div>";
     });
-    return h;
+    return h + arqBt;
+  },
+  /* RN-15: 🗄 Arquivados, com busca (nome, empresa, tipo, como terminou, observação) */
+  arqView() {
+    const q = norm(S.ctrQ || ""), all = this.arquivados();
+    const xs = all.filter((c) => !q || norm([c.nome, c.empresa, this.tipo(c.tipo).t, this.como((c.encerrado || {}).como), (c.encerrado || {}).obs, c.obs].join(" ")).includes(q));
+    let h = this.seg("contratos") + '<div class="pagehead"><div><h1>🗄 ' + tt("Contratos arquivados", "Archived contracts", "Contratos archivados") + '</h1><div class="sub">' +
+      tt("Os que já terminaram, para consulta. Nada aqui é apagado; desarquivar volta para a lista.", "The ones that have ended, for reference. Nothing here is deleted; unarchiving puts it back on the list.", "Los que ya terminaron, para consulta. Nada aquí se borra; desarchivar lo devuelve a la lista.") +
+      '</div></div><button class="btn ghost" data-act="go" data-tab="docs" data-sub="contratos">← ' + tt("Voltar", "Back", "Volver") + "</button></div>";
+    h += '<div class="card tight"><div class="searchbox"><span class="lead">🔎</span><input type="search" id="ctrq" value="' + esc(S.ctrQ || "") + '" placeholder="' + tt("Buscar nos arquivados…", "Search the archive…", "Buscar en los archivados…") + '"></div></div>';
+    if (!xs.length) return h + '<div class="card"><div class="empty"><div class="e">🗄</div>' + (all.length ? tt("Nada encontrado.", "Nothing found.", "No se encontró nada.") : tt("Nenhum contrato arquivado.", "No archived contracts.", "Ningún contrato archivado.")) + "</div></div>";
+    return h + '<div class="card"><div class="list">' + xs.map((c) => { const e = c.encerrado || {};
+      return '<div class="li click" data-act="ctr.ver" data-id="' + esc(c.id) + '"><div class="ico">' + this.tipo(c.tipo).ic + '</div><div class="main"><div class="t">' + esc(c.nome || this.tipo(c.tipo).t) + '</div><div class="s">' +
+        esc([c.empresa, (e.em ? tt("encerrado em ", "ended on ", "terminado el ") + fmtDate(e.em) : ""), this.como(e.como)].filter(Boolean).join(" · ")) + "</div></div></div>"; }).join("") + "</div></div>";
+  },
+  _hist(c, acao, extra) { return (c.hist || []).concat([Object.assign({ em: new Date().toISOString(), por: S.meId || null, acao }, extra || {})]).slice(-50); },
+  _dt(x) { return /^\d{4}-\d{2}-\d{2}$/.test(x || "") ? x : ""; },
+  /* RN-14: encerrar pede a data (pode ser antes do fim) e como terminou. Item de outra tela (RN-17): fica uma cópia
+     encerrada aqui e o app pergunta se tira de lá */
+  async encerrar(fonte, id) {
+    if (!this.pode()) return toast(tt("Só um chefe ou responsável da família encerra contratos.", "Only a family head or guardian ends contracts.", "Solo un jefe o responsable de la familia termina contratos."));
+    const hj = today();
+    const base = fonte === "contrato" ? DB.get("contratos", id) : await this._copia(fonte, id);
+    if (!base) return toast(tt("Contrato não encontrado.", "Contract not found.", "Contrato no encontrado."));
+    const venceu = base.fim && base.fim < hj;
+    const r = await formModal({ title: "🗄 " + tt("Encerrar", "End", "Terminar") + ": " + esc(base.nome || ""), fields: [
+      { type: "note", html: tt("Fica nos 🗄 Arquivados para consulta; nada é apagado e dá para desarquivar.", "It stays in 🗄 Archived for reference; nothing is deleted and you can unarchive it.", "Queda en 🗄 Archivados para consulta; nada se borra y se puede desarchivar.") },
+      { k: "em", label: tt("Encerrado em", "Ended on", "Terminado el"), type: "date", req: true },
+      { k: "como", label: tt("Como terminou", "How it ended", "Cómo terminó"), type: "select", opts: CT_COMO() },
+      { k: "obs", label: tt("Observação", "Note", "Nota"), type: "textarea", rows: 2 }
+    ], values: { em: venceu ? base.fim : hj, como: venceu ? "venceu" : "cancelei" }, okText: "🗄 " + tt("Encerrar", "End", "Terminar") });
+    if (!r) return null;
+    const enc = { em: this._dt(r.em) || hj, como: CT_COMO().some((c) => c[0] === r.como) ? r.como : "outro", obs: String(r.obs || "").trim().slice(0, 500) };
+    const rec = Object.assign({}, base, { estado: "encerrado", encerrado: enc });
+    rec.hist = this._hist(base, "encerrou", { como: enc.como });
+    const sec = rec._sec; delete rec._sec;
+    const salvo = await DB.put("contratos", rec);
+    if (!salvo) return null;
+    if (sec && S.vaultKey) { try { const vid = await this.guardarSegredo(salvo, sec); if (vid) await DB.put("contratos", Object.assign({}, DB.get("contratos", salvo.id), { vaultId: vid })); } catch (e) {} }
+    toast("🗄 " + tt("Encerrado e arquivado.", "Ended and archived.", "Terminado y archivado."));
+    if (fonte !== "contrato") await this._tirarDeLa(fonte, id);
+    if (S.route.tab === "docs") render();
+    return DB.get("contratos", salvo.id);
+  },
+  /* a cópia de um item de outra tela, com o trancado (nº da apólice ou da carteirinha, coberturas e corretor) quando as Senhas da casa estão abertas */
+  async _copia(fonte, id) {
+    if (fonte === "carro") {
+      const c = DB.get("places", id), s = (c && c.seguro) || {}; if (!c) return null;
+      const sc = await Cars.segredo(c), cor = s.corretor || {};
+      return { tipo: "seguro_carro", nome: tt("Seguro do carro", "Car insurance", "Seguro del coche") + " — " + (c.name || ""), empresa: s.seguradora || "", inicio: s.inicio || "", fim: s.fim || "", telefones: s.assist || "", obs: "", pessoas: [], renova: "naosei", origem: "carro:" + id, vis: "familia",
+        _sec: { number: (sc && !sc._falta && sc.number) || "", coberturas: s.coberturas || "", corretorNome: cor.nome || "", corretorTel: cor.tel || "", corretorEmail: cor.email || "" } };
+    }
+    if (fonte === "saude") {
+      const h = DB.get("health", id), pl = (h && h.plan) || {}; if (!h) return null;
+      return { tipo: "plano_saude", nome: tt("Plano de saúde", "Health plan", "Plan de salud") + " — " + People.name(id), empresa: pl.operator || "", inicio: "", fim: pl.valid || "", telefones: pl.phone ? tt("Plano", "Plan", "Plan") + ": " + pl.phone : "", obs: "", pessoas: [id], renova: "naosei", origem: "saude:" + id, vis: "familia",
+        _sec: { number: pl.number || "" } };
+    }
+    if (fonte === "garantia") {
+      const t = DB.get("things", id), e = (t && t.garantia && t.garantia.estendida) || {}; if (!t) return null;
+      return { tipo: "garantia_est", nome: tt("Garantia estendida", "Extended warranty", "Garantía extendida") + " — " + (t.name || ""), empresa: typeof e.seguradora === "string" ? e.seguradora : "", inicio: e.inicio || "", fim: e.fim || "", telefones: "", obs: "", pessoas: [], renova: "nao", origem: "garantia:" + id, vis: "familia" };
+    }
+    return null;
+  },
+  async _tirarDeLa(fonte, id) {
+    const onde = { carro: tt("da ficha do carro", "from the car's page", "de la ficha del coche"), saude: tt("da Saúde", "from Health", "de Salud"), garantia: tt("do equipamento", "from the item", "del aparato") }[fonte];
+    if (!(await confirmBox(tt("Tirar também ", "Also remove it ", "¿Quitarlo también ") + onde + "? " + tt("A cópia arquivada fica aqui de qualquer jeito.", "The archived copy stays here either way.", "La copia archivada queda aquí de todos modos."), tt("Tirar de lá", "Remove it there", "Quitarlo de allí")))) return false;
+    if (fonte === "carro") await DB.patch("places", id, { seguro: undefined });
+    else if (fonte === "saude") { const h = DB.get("health", id); if (h) await DB.put("health", Object.assign({}, h, { plan: {} })); }
+    else if (fonte === "garantia") { const t = DB.get("things", id); if (t && t.garantia && t.garantia.estendida) { const g = JSON.parse(JSON.stringify(t.garantia)); g.estendida.cancelada = true; await DB.put("things", Object.assign({}, t, { garantia: g })); } }
+    return true;
+  },
+  async desarquivar(id) {
+    const c = DB.get("contratos", id); if (!c || !this.pode()) return;
+    const rec = Object.assign({}, c, { estado: "ativo", hist: this._hist(c, "desarquivou") }); delete rec.encerrado;
+    await DB.put("contratos", rec);
+    toast("✓ " + tt("Desarquivado: voltou para a lista.", "Unarchived: back on the list.", "Desarchivado: volvió a la lista."));
+    if (S.route.tab === "docs") render();
+  },
+  /* RN-16: venceu e renovou = nova vigência (o histórico guarda a anterior) */
+  async renovou(id) {
+    const c = DB.get("contratos", id); if (!c || !this.pode()) return;
+    const ini = c.fim ? addDays(c.fim, 1) : today(), fim = addDays(ini, 364);
+    const r = await formModal({ title: "🔄 " + esc(c.nome || ""), fields: [{ k: "inicio", label: tt("Nova vigência: de", "New term: from", "Nueva vigencia: desde"), type: "date" }, { k: "fim", label: tt("até (vence em)", "until (expires on)", "hasta (vence el)"), type: "date", req: true }], values: { inicio: ini, fim }, okText: "💾 " + tt("Salvar", "Save", "Guardar") });
+    if (!r) return;
+    await DB.put("contratos", Object.assign({}, c, { inicio: this._dt(r.inicio), fim: this._dt(r.fim) || fim, hist: this._hist(c, "renovou", { de: c.inicio || "", ate: c.fim || "" }) }));
+    toast("✓ " + tt("Vigência renovada.", "Term renewed.", "Vigencia renovada."));
+    if (S.route.tab === "docs") render();
+  },
+  /* RN-4: 30 e 7 dias antes do fim, só os desta tela e ativos, só para chefe e responsável */
+  marcos(hoje) {
+    if (!this.pode() || !Rec.ok("docs", "contratos")) return [];
+    const out = [];
+    this.proprios().filter((c) => this.ativo(c) && c.fim).forEach((c) => {
+      const n = diffDays(hoje, c.fim), m = n >= 8 && n <= 30 ? 30 : n >= 0 && n <= 7 ? 7 : 0; if (!m) return;
+      out.push({ id: c.id, nome: c.nome || this.tipo(c.tipo).t, fim: c.fim, marco: m, nivel: m === 7 ? "bad" : "warn",
+        txt: (n === 0 ? tt("vence hoje", "expires today", "vence hoy") : tt("vence em " + n + " dias", "expires in " + n + " days", "vence en " + n + " días")) + " (" + fmtDate(c.fim) + ")" + (c.renova === "sim" ? " — " + tt("confira a renovação", "check the renewal", "revisa la renovación") : "") });
+    });
+    return out;
+  },
+  agenda(de, ate) {
+    if (!this.pode() || !Rec.ok("docs", "contratos")) return [];
+    return this.proprios().filter((c) => this.ativo(c) && c.fim && c.fim >= de && c.fim <= ate).map((c) => ({ id: "ctr-" + c.id, virtual: true, title: "📑 " + tt("Vence: ", "Expires: ", "Vence: ") + (c.nome || this.tipo(c.tipo).t), date: c.fim, cat: "outro", allDay: true }));
   },
   /* o item trancado: null = nada guardado; { _falta: true } = guardado, mas não está aqui ou não abre */
   async segredo(c) {
@@ -15587,7 +15710,9 @@ const Contratos = {
     const c = DB.get("contratos", id); if (!c || !canSee(c)) return toast(tt("Contrato não encontrado.", "Contract not found.", "Contrato no encontrado."));
     const ty = this.tipo(c.tipo), fones = Cars.fones(c.telefones);
     const lin = (k, v) => (v ? '<div class="small" style="margin:4px 0"><span class="muted">' + k + ":</span> " + esc(v) + "</div>" : "");
-    let b = lin(tt("Tipo", "Type", "Tipo"), ty.t) + lin(tt("Empresa", "Company", "Empresa"), c.empresa) + lin(tt("Vigência", "Valid", "Vigencia"), [c.inicio ? fmtDate(c.inicio) : "", c.fim ? fmtDate(c.fim) : ""].filter(Boolean).join(" → ")) +
+    const enc = !this.ativo(c) ? c.encerrado || {} : null;
+    let b = (enc ? '<div class="note warn">🗄 ' + tt("Encerrado", "Ended", "Terminado") + (enc.em ? " " + tt("em ", "on ", "el ") + fmtDate(enc.em) : "") + (enc.como ? " · " + esc(this.como(enc.como)) : "") + (enc.obs ? " · " + esc(enc.obs) : "") + "</div>" : "") +
+      lin(tt("Tipo", "Type", "Tipo"), ty.t) + lin(tt("Empresa", "Company", "Empresa"), c.empresa) + lin(tt("Vigência", "Valid", "Vigencia"), [c.inicio ? fmtDate(c.inicio) : "", c.fim ? fmtDate(c.fim) : ""].filter(Boolean).join(" → ")) +
       lin(tt("Renova sozinho", "Renews on its own", "Se renueva solo"), { sim: tt("sim", "yes", "sí"), nao: tt("não", "no", "no") }[c.renova] || "") + lin(tt("De quem é", "Whose", "De quién"), (c.pessoas || []).map((p) => People.name(p)).filter(Boolean).join(", ")) +
       (fones.length ? '<div class="list" style="margin-top:6px">' + fones.map((f) => Cars.foneRow(f)).join("") + "</div>" : "") + lin(tt("Observações", "Notes", "Notas"), c.obs);
     if (this.pode()) {
@@ -15599,11 +15724,17 @@ const Contratos = {
           lin(tt("Corretor", "Broker", "Corredor"), [s.corretorNome, s.corretorTel, s.corretorEmail].filter(Boolean).join(" · "));
       } else if (!S.vaultKey) b += '<p class="small muted">🔒 ' + tt("Abra as Senhas da casa para ver o número, os valores, as coberturas e o corretor.", "Open Home passwords to see the number, amounts, coverage and broker.", "Abre las Contraseñas de casa para ver el número, los importes, las coberturas y el corredor.") + "</p>";
     }
-    modal({ title: ty.ic + " " + esc(c.nome || ty.t), body: b, foot: (this.pode() ? '<button class="btn ghost" data-act="ctr.editar" data-id="' + esc(c.id) + '">✏️ ' + tt("Editar", "Edit", "Editar") + "</button>" : "") + '<button class="btn" data-x>OK</button>' });
+    const AC = { criou: tt("cadastrou", "added", "registró"), encerrou: tt("encerrou", "ended", "terminó"), desarquivou: tt("desarquivou", "unarchived", "desarchivó"), renovou: tt("renovou", "renewed", "renovó") };
+    if (this.pode() && (c.hist || []).length) b += '<details class="small" style="margin-top:8px"><summary>🕘 ' + tt("Histórico", "History", "Historial") + "</summary><ul>" + c.hist.slice().reverse().map((x) => "<li>" + fmtDate(String(x.em || "").slice(0, 10)) + " — " + esc(People.name(x.por) || "") + " " + esc(AC[x.acao] || x.acao || "") + (x.como ? " (" + esc(this.como(x.como)) + ")" : "") + "</li>").join("") + "</ul></details>";
+    const bt = (a, t, cls) => '<button class="btn ' + (cls || "ghost") + '" data-act="' + a + '" data-fonte="contrato" data-id="' + esc(c.id) + '">' + t + "</button>";
+    modal({ title: ty.ic + " " + esc(c.nome || ty.t), body: b, foot: (this.pode() ? (enc ? bt("ctr.desarquivar", "↩️ " + tt("Desarquivar", "Unarchive", "Desarchivar")) : bt("ctr.encerrar", "🗄 " + tt("Encerrar", "End", "Terminar"))) + bt("ctr.editar", "✏️ " + tt("Editar", "Edit", "Editar")) : "") + '<button class="btn" data-x>OK</button>' });
   }
 };
 ACT["ctr.novo"] = () => Contratos.editar(null);
 ACT["ctr.ver"] = (d) => Contratos.ver(d.id);
+ACT["ctr.encerrar"] = (d) => { closeModals(); Contratos.encerrar(d.fonte || "contrato", d.id); };
+ACT["ctr.desarquivar"] = (d) => { closeModals(); Contratos.desarquivar(d.id); };
+ACT["ctr.renovou"] = (d) => Contratos.renovou(d.id);
 ACT["ctr.editar"] = (d) => { closeModals(); const c = DB.get("contratos", d.id); if (c) Contratos.editar(c); };
 ACT["ctr.ir"] = (d) => {
   if (d.fonte === "carro") return go("cars", "ficha", d.id);
@@ -15612,8 +15743,8 @@ ACT["ctr.ir"] = (d) => {
   return Contratos.ver(d.id);
 };
 SCREENS.docs = {
-  render(sub) {
-    if (sub === "contratos") return Contratos.view(); /* desligada (RN-12): o render() troca pelo aviso "Função desligada" */
+  render(sub, arg) {
+    if (sub === "contratos") return arg === "arquivados" ? Contratos.arqView() : Contratos.view(); /* desligada (RN-12): o render() troca pelo aviso "Função desligada" */
     if (sub && DB.get("docs", sub)) { const d = DB.get("docs", sub); setTimeout(() => { history.replaceState(null, "", "#/docs"); S.route.sub = null; Docs.edit(JSON.parse(JSON.stringify(d))); }, 60); }
     const q = norm(S.docQ || ""), fp = S.docP || "", ft = S.docT || "";
     const all = DB.all("docs");
@@ -15629,7 +15760,9 @@ SCREENS.docs = {
     });
     return h;
   },
-  after(root) { const q = $("#docq", root); if (q) q.addEventListener("input", debounce(() => { S.docQ = q.value; const pos = q.selectionStart; render(); const n = $("#docq"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250)); }
+  after(root) {
+    [["#docq", "docQ"], ["#ctrq", "ctrQ"]].forEach(([sel, k]) => { const q = $(sel, root); if (q) q.addEventListener("input", debounce(() => { S[k] = q.value; const pos = q.selectionStart; render(); const n = $(sel); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }, 250)); });
+  }
 };
 /* ---------- vários arquivos de uma vez (componente único) ----------
    Escolher vários, arrastar e soltar, colar (Ctrl+V) e câmera em sequência. Fila com progresso,
@@ -17625,7 +17758,7 @@ const Search = {
   sources() {
     const out = [];
     const add = (grp, ic, t, s, fn, extra) => out.push({ grp, ic, t: t || "", s: s || "", fn, q: norm([t, s, extra].filter(Boolean).join(" ")) });
-    const G = (k) => ({ fn: tt("Funções", "Features"), pp: tt("Pessoas", "People"), ct: tt("Contatos", "Contacts"), sh: tt("Compras e despensa", "Shopping & pantry"), ag: tt("Agenda, tarefas e lembretes", "Calendar, tasks & reminders"), ms: tt("Recados", "Messages"), dc: tt("Documentos", "Documents"), hs: tt("Casa", "Home"), gr: tt("Equipamentos e garantias", "Equipment & warranties", "Aparatos y garantías"), hp: tt("Ajuda", "Help") })[k];
+    const G = (k) => ({ fn: tt("Funções", "Features"), pp: tt("Pessoas", "People"), ct: tt("Contatos", "Contacts"), sh: tt("Compras e despensa", "Shopping & pantry"), ag: tt("Agenda, tarefas e lembretes", "Calendar, tasks & reminders"), ms: tt("Recados", "Messages"), dc: tt("Documentos", "Documents"), kt: tt("Contratos e apólices", "Contracts & policies", "Contratos y pólizas"), hs: tt("Casa", "Home"), gr: tt("Equipamentos e garantias", "Equipment & warranties", "Aparatos y garantías"), hp: tt("Ajuda", "Help") })[k];
     const subs = DRAWER_SUBS();
     TABS().filter((t) => canTab(t.id) && Rec.ok(t.id)).forEach((t) => { add(G("fn"), t.ic, t.t, "", () => go(t.id), t.kw); (subs[t.id] || []).filter((x) => Rec.ok(t.id, x[0])).forEach((x) => add(G("fn"), t.ic, t.t + " → " + x[1].replace(/^\S+\s/, (m) => /\p{Extended_Pictographic}/u.test(m) ? "" : m), "", () => go(t.id, x[0]))); });
     if (Rec.ok("security", "cheguei")) add(G("fn"), "✅", tt("Avisar que cheguei", "Check in"), tt("Segurança", "Safety"), () => Cheguei.arrive());
@@ -17651,6 +17784,7 @@ const Search = {
     if (Rec.ok("agenda", "reminders")) DB.all("reminders").forEach((r) => add(G("ag"), "📌", r.title, "", () => go("agenda", "reminders")));
     if (Rec.ok("inbox")) DB.all("msgs").filter((m) => Msgs.forMe(m) || m.from === S.meId).forEach((m) => add(G("ms"), "📨", m.title || tt("Recado", "Message"), People.name(m.from), () => Msgs.open(m.id), m.body));
     if (canTab("docs") && Rec.ok("docs")) DB.all("docs").filter((d) => canSee(d)).forEach((d) => add(G("dc"), "📄", d.title, People.name(d.owner), () => go("docs", null, d.id), d.number));
+    if (canTab("docs") && Rec.ok("docs", "contratos")) Contratos.proprios().forEach((c) => add(G("kt"), Contratos.tipo(c.tipo).ic, (c.nome || Contratos.tipo(c.tipo).t) + (Contratos.ativo(c) ? "" : " (" + tt("arquivado", "archived", "archivado") + ")"), c.empresa || "", () => Contratos.ver(c.id), [Contratos.tipo(c.tipo).t, c.obs, tt("contrato apolice seguro plano", "contract policy insurance plan", "contrato poliza seguro plan")].join(" ")));
     if (Rec.ok("house", "where")) DB.all("things").forEach((t) => add(G("hs"), "🔹", t.name, tt("Onde está?", "Where is it?"), () => ACT["where.open"]({ type: "thing", id: t.id }), (t.tags || []).join(" ")));
     if (Rec.ok("house", "maint")) Maint.list().forEach((m) => add(G("hs"), m.pet ? "🐾" : "🛠", m.title, tt("manutenção", "maintenance"), () => { const f = m.pet && Rec.ok("pets") && Pets.get(m.pet) ? ["pets", "ficha", m.pet] : Garantias.fichaDe(m) || ["house", "maint"]; go(f[0], f[1], f[2]); }));
     if (Rec.ok("cars")) Cars.list().forEach((c) => add(G("hs"), "🚗", c.name, [Cars.desc(c), (c.seguro || {}).seguradora].filter(Boolean).join(" · "), () => go("cars", "ficha", c.id), tt("carro veiculo seguro apolice franquia assistencia guincho revisao", "car vehicle insurance policy deductible assistance towing service")));
