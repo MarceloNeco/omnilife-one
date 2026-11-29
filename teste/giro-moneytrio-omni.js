@@ -212,6 +212,9 @@ const marcadosPor = (x) => x.reqs.filter((r) => /\/rpc\/sol_ponte_marcar_lido$/.
 
   /* ===================== G6d ===================== */
   console.log('G6d. O MoneyTRIO da Bia é aberto de novo pelo PIN (o caminho de verdade) e adota a nova sozinho');
+  /* o MoneyTRIO liga o "sair do site?" (beforeunload) enquanto ainda leva alterações para a nuvem (Sinc._sujo ou Nuvem.levando):
+     recarregar nessa hora cancela o recarregar (o teste recusa o aviso). Espera o envio dele terminar antes */
+  await mb.waitForFunction(() => !MoneyNuvem._teste.Sinc._sujo && !MoneyNuvem.levando, null, { timeout: 30000 }).catch(() => {});
   await mb.evaluate(() => MoneyNuvem._teste.Cadeado.trancar());
   await mb.reload();
   await mb.waitForSelector('#nvPin', { timeout: 30000 });

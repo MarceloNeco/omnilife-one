@@ -15,6 +15,7 @@
      C9  📋 lista pronta (omnilife.garantias): o resumo do 📥, Trazer, e então marca como lido
      C10 PDF com senha (D-I3): pergunta a senha (campo de senha), errada pergunta de novo, certa lê; a senha não fica em
          lugar nenhum (localStorage, IndexedDB, registros, console); desistir não marca como lido
+     C10b–d (2.30.1) os dados da família para abrir arquivos com senha tentados antes de perguntar; sem acerto, pergunta; ⚙
      C11 o servidor não acha o arquivo (404) ou falha ao marcar: avisa, não marca, nada quebra
      C12 a fila (2.29.1): um e-mail lido por vez; o segundo entra na fila e começa sozinho quando o primeiro termina
    Só valores de mentira. Uso: node teste/rodar.js */
@@ -92,6 +93,7 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
       if (n === 'intake_unread_count') return nao.length;
       if (n === 'intake_message_list') return JSON.parse(JSON.stringify(nao));
       if (n === 'intake_mark_read') { if (window.__cx.falharMarcar) throw Object.assign(new Error('falha de mentira'), { status: 503 }); window.__cx.msgs.forEach((m) => { if (x.p_ids.includes(m.id)) m.read_at = new Date().toISOString(); }); return x.p_ids.length; }
+      if (n === 'intake_file_password_values') { if (window.__fpv) return JSON.parse(JSON.stringify(window.__fpv)); throw Object.assign(new Error('sem dados'), { status: 404 }); }
       throw Object.assign(new Error('função desconhecida'), { status: 404 });
     };
     /* os leitores de mentira (o OCR e o pdf.js): texto conhecido, sem baixar biblioteca */
@@ -263,6 +265,52 @@ const OFICINA = 'OFICINA EXEMPLO\nData: 10/11/2026\nTroca de óleo: 150,00\nFilt
   conferir(!s10.em && !consoleTxt.some((t) => t.includes(SENHA_PDF)), 'C10. a senha não fica guardada (localStorage, sessionStorage, registros, console)');
   conferir(!s10.marcou, 'C10. desistir na conferência: não marca como lido');
   conferir(s10.pdf.every((x) => x.isEval === false), 'C10. o leitor de PDF continua com isEvalSupported: false (D-G10)');
+
+  /* ---------- C10b/C10c (2.30.1): os dados da família para abrir arquivos com senha, tentados antes de perguntar ---------- */
+  console.log('\n— C10b: o PDF abre sozinho com os dados da família');
+  const CPF_FICT = '52998224725';
+  await zerar();
+  await p.evaluate((a) => { window.__fpv = [{ id: 'fp1', label: 'Pessoa Teste', kind: 'cpf', value: a.cpf }, { id: 'fp2', label: '', kind: 'birthdate', value: '15031980' }]; window.__senhaCerta = a.cpf.slice(0, 5); window.__pdf = []; }, { cpf: CPF_FICT });
+  await janela(U(5)); await p.click('dialog[open] [data-cxler]');
+  const c10b = await Promise.race([
+    p.waitForSelector('dialog[open] [name="_tipo"]', { timeout: 12000 }).then(() => 'conferencia', () => 'nada'),
+    p.waitForSelector('dialog[open] input[type="password"]', { timeout: 12000 }).then(() => 'pediu', () => 'nada')
+  ]);
+  const r10b = await p.evaluate(() => ({ rpc: window.__cx.rpc.filter((r) => r.n === 'intake_file_password_values'), dialogo: document.querySelector('dialog[open]') ? document.querySelector('dialog[open]').innerText : '' }));
+  conferir(c10b === 'conferencia', 'C10b. com um CPF cadastrado e a senha = os 5 primeiros dígitos: abre a conferência sem perguntar nada (' + c10b + ')');
+  conferir(r10b.rpc.length === 1 && r10b.rpc[0].a.p_group === await p.evaluate(() => S.family.id), 'C10b. pede os dados da família uma vez, com a família certa (' + JSON.stringify(r10b.rpc) + ')');
+  conferir(!r10b.dialogo.includes(CPF_FICT) && !r10b.dialogo.includes(CPF_FICT.slice(0, 5)), 'C10b. o dado não aparece na tela');
+  if (c10b === 'conferencia') { await p.click('dialog[open] [data-x]'); await p.waitForTimeout(500); }
+  const s10b = await p.evaluate(async (c) => {
+    const ls = JSON.stringify(Object.assign({}, localStorage)), ss = JSON.stringify(Object.assign({}, sessionStorage));
+    const reg = JSON.stringify(['things', 'files', 'vault', 'maint', 'settings'].map((x) => { try { return DB.raw(x); } catch (e) { return null; } }));
+    return [ls, ss, reg].some((x) => x.includes(c) || x.includes('15031980'));
+  }, CPF_FICT);
+  conferir(!s10b && !consoleTxt.some((t) => t.includes(CPF_FICT) || t.includes('15031980')), 'C10b. os dados da família não ficam guardados (localStorage, sessionStorage, registros, console)');
+  console.log('\n— C10c: nenhum dado abre → pergunta como antes');
+  await zerar();
+  await p.evaluate(() => { window.__fpv = [{ id: 'fp3', label: '', kind: 'cep', value: '01000000' }]; window.__senhaCerta = 'outra-senha-9'; });
+  await janela(U(5)); await p.click('dialog[open] [data-cxler]');
+  const pede10c = await p.waitForSelector('dialog[open] input[type="password"]', { timeout: 12000 }).then(() => true, () => false);
+  conferir(pede10c, 'C10c. com dados que não abrem: pergunta a senha, como antes');
+  if (pede10c) { await p.click('dialog[open] [data-x]'); await p.waitForTimeout(600); }
+  await p.evaluate(() => { window.__fpv = null; });
+
+  /* ---------- C10d (2.30.1): ⚙ → Integrações → Dados para abrir arquivos com senha ---------- */
+  const c10d = await p.evaluate(() => {
+    const m0 = S.mode; S.mode = 'cloud';   /* o item só aparece com a família na nuvem */
+    const semNuvem = (() => { S.mode = 'local'; const d = document.createElement('div'); d.innerHTML = SetViews.integr(); S.mode = 'cloud'; return !d.querySelector('[data-act="senhasArq.abrir"]'); })();
+    const div = document.createElement('div'); div.innerHTML = SetViews.integr();
+    const b = div.querySelector('[data-act="senhasArq.abrir"]'); let abriu = false;
+    const a0 = window.SolverSenhasArquivos && SolverSenhasArquivos.abrir;
+    if (window.SolverSenhasArquivos) SolverSenhasArquivos.abrir = () => { abriu = true; };
+    try { ACT['senhasArq.abrir']({}); } catch (e) {}
+    if (a0) SolverSenhasArquivos.abrir = a0;
+    S.mode = m0;
+    return { tem: !!b, txt: b ? b.closest('.card').textContent : '', abriu, master: !!window.SolverSenhasArquivos, semNuvem };
+  });
+  conferir(c10d.semNuvem, 'C10d. "só neste aparelho": o item não aparece (os dados ficam no servidor da família)');
+  conferir(c10d.master && c10d.tem && /Dados para abrir arquivos com senha/.test(c10d.txt) && c10d.abriu, 'C10d. ⚙ → Integrações tem "Dados para abrir arquivos com senha" e abre a tela comum (' + JSON.stringify(c10d) + ')');
 
   /* ---------- C11: 404 e falha ao marcar ---------- */
   console.log('\n— C11: o servidor não acha o arquivo; falha ao marcar');

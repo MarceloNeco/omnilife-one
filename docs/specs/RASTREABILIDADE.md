@@ -8,7 +8,8 @@
 | `index.html` → `Caixa.sugestao()`, `Caixa.opcoes()` | caixa-omni RN-8 | C5 |
 | `index.html` → `Caixa.abrir()`, `Caixa.descartar()` | caixa-omni RN-9 | C5 |
 | `index.html` → `Caixa.baixar()` | caixa-omni RN-10 | C6, C11 |
-| `index.html` → `Caixa.senhaPdf()`, `ShopImport.abrirPdf()` | caixa-omni RN-11 | C10 |
+| `index.html` → `Caixa.senhaPdf()`, `Caixa.senhasDaFamilia()`, `Caixa.candidatas()`, `ShopImport.abrirPdf()` | caixa-omni RN-11 | C10, C10b, C10c |
+| `index.html` → `SenhasArq`; `senhas-arquivos.js` (master) | caixa-omni RN-21 | C10d |
 | `index.html` → `Caixa._lerUm()` (Fundo) | caixa-omni RN-12, RN-15 | C6, C7, C8, C9, C11 |
 | `index.html` → `Caixa.ler()`, `Caixa._fila` | caixa-omni RN-13 | C12 |
 | `index.html` → `Garantias.conferir()`, `Vida.editar()` | caixa-omni RN-14 | C6, C8 |
