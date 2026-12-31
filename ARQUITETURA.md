@@ -712,6 +712,7 @@ sem framework: HTML, CSS e JavaScript puros.
   `editThing` (a nota nova e o 🗑 escondido de criança num equipamento), a nota do item das Senhas, `legal()` (a frase da série e do
   manual) e o CSS `.gar` (filtros e caixinha). O `recursos-do-app.json` (`casa.garantias`) tem o nome e o "onde" novos.
   Teste: `teste/garantias-omni.js` (G1 a G8 e EQ1 a EQ5).
+- `LIBS` + `LIBS_SRI` (2.31.1) — **bibliotecas de fora com conferência de integridade**: `LIBS` tem o endereço (versão exata) e `LIBS_SRI` o sha384 de cada arquivo; o `loadScript` e o `<link>` do CSS do Leaflet (`MapPick.lib`) saem com `integrity` + `crossOrigin="anonymous"`. Ao mudar uma versão, recalcule o sha384 (o comando está no código). Fora da conferência: o worker do pdf.js, o que o Tesseract baixa sozinho (worker, núcleo wasm e idiomas), os módulos do Firebase (`gstatic`; só entram se o aparelho tiver uma configuração antiga do Firebase guardada) e o Tesseract carregado pelo `diretrizes.js` (cópia do mestre). Teste `integridade-omni.js`.
 - `Contratos` (2.31.0) — **📑 contratos e apólices, dentro de 🗂️ Documentos** (ficha `docs/specs/contratos.md`; rota `#/docs/contratos`,
   segmento `Contratos.seg()` no topo de Documentos, interruptor `documentos.contratos`; sem item novo no ☰). Coleção nova `contratos`
   (na nuvem; precisa do SQL `supabase/2026-11-29-omni-contratos.sql`, que acrescenta a coleção à regra `omni_docs_colecao_check`).
