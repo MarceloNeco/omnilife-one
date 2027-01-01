@@ -1,5 +1,16 @@
 [
  {
+  "v": "2.31.1",
+  "d": "2026-12-31",
+  "hora": "16:35:00",
+  "pt": [
+   "🔒 Segurança: os arquivos principais das ferramentas que o app busca na internet (leitor de fotos, leitor de PDF, gerador de PDF, QR code, reconhecimento de objetos e mapa) agora são conferidos pelo navegador antes de usar. Se alguém trocar um desses arquivos, ele é recusado. Nada muda no seu uso."
+  ],
+  "en": [
+   "🔒 Security: the main files of the tools the app downloads from the internet (photo reader, PDF reader, PDF maker, QR code, object recognition and map) are now checked by the browser before use. If someone tampers with one of these files, it is rejected. Nothing changes in how you use the app."
+  ]
+ },
+ {
   "v": "2.31.0",
   "d": "2026-11-29",
   "hora": "12:00:00",
